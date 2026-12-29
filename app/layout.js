@@ -62,8 +62,8 @@ export const metadata = {
     description: pageMeta.home.description
   },
   icons: {
-    icon: '/favicon.svg',
-    apple: '/images/apple-touch-icon.svg'
+    icon: '/images/logo.webp',
+    apple: '/images/logo.webp'
   }
 };
 

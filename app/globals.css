@@ -2018,14 +2018,16 @@ tbody tr:hover {
   }
 }
 .site-footer {
-  margin-left: var(--rail-w);
+  margin-left: 0;
   background:
     radial-gradient(circle at 10% 10%, rgba(245, 158, 11, 0.12), transparent 36%),
     linear-gradient(150deg, var(--maroon-deep), var(--maroon) 60%, #4b0817);
   color: #f0ddcf;
-  padding: 4rem 0 2rem;
+  padding-top: 4rem;
+  padding-bottom: 2rem;
   margin-top: 4rem;
   border-top: 4px solid var(--gold);
+  width: 100%;
 }
 
 body.sidebar-collapsed .site-footer {
