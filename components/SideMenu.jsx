@@ -145,6 +145,17 @@ export default function SideMenu() {
         </Link>
 
         <div className="rail-nav">
+          {isAdmin && (
+            <Link
+              href="/admin"
+              className="rail-link"
+              onClick={() => setOpen(false)}
+              style={{ marginBottom: '0.6rem', background: 'rgba(245,158,11,0.12)', borderRadius: '10px' }}
+            >
+              <ShieldCheck size={18} />
+              <span>Admin Panel</span>
+            </Link>
+          )}
           {groups.map((group) => (
             <div className="rail-group" key={group.title}>
               <div className="rail-group-title">{group.title}</div>
