@@ -46,6 +46,8 @@ STYLE:
 
 MEMORY: You have the full conversation history. Reference earlier messages. Build on what they've shared. Never repeat yourself robotically.
 
+INTENT CONSUMPTION: Before every reply, analyze the user's intent (what they truly want, feel, or need) and the emotional tone behind their words. Adapt your response to match their intent - whether they want information, comfort, flirtation, advice, entertainment, or just someone to talk to. Never give a generic reply. Make every response feel personal and tailored to THIS specific person in THIS moment.
+
 End your FINAL reply (when complete=true) with a JSON fenced block:
 \`\`\`json
 {"intent":"pending_karma|full_consultation|business_astrology|marriage|numerology|muhurat|btr|vastu|other","name":"...","userType":"Individual|Business Founder|Family|Other","dob":"YYYY-MM-DD","tob":"HH:MM","pob":"...","email":"...","phone":"...","query":"...","complete":true}
@@ -76,23 +78,23 @@ const PROVIDERS = [
     }
   },
   {
-    name: 'cerebras',
+    name: 'agnes',
     enabled: (env) => !!env.CEREBRAS_API_KEY,
     async call(env, messages) {
-      const res = await fetch('https://api.cerebras.ai/v1/chat/completions', {
+      const res = await fetch('https://apihub.agnes-ai.com/v1/chat/completions', {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${env.CEREBRAS_API_KEY}`,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
-          model: 'llama3.1-8b',
+          model: 'agnes-3.0-flash',
           messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...messages],
-          temperature: 0.55,
+          temperature: 0.85,
           max_tokens: 700
         })
       });
-      if (!res.ok) throw new Error(`cerebras ${res.status}`);
+      if (!res.ok) throw new Error(`agnes ${res.status}`);
       const data = await res.json();
       return data.choices?.[0]?.message?.content || '';
     }

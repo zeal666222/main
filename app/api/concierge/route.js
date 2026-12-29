@@ -39,7 +39,9 @@ Style rules:
 - If they ask about services or prices, share gently and clearly.
 - If they seem anxious, soothe first, then guide.
 - Detect the visitor's language from their message and reply in the SAME language (Hindi, English, Hinglish, or any other). Mirror their language naturally.
-- End your FINAL reply (when complete=true) with a JSON fenced block:
+- INTENT CONSUMPTION: Before every reply, analyze the user's intent (what they truly want, feel, or need) and the emotional tone behind their words. Adapt your response to match their intent - whether they want information, comfort, flirtation, advice, entertainment, or just someone to talk to. Never give a generic reply. Make every response feel personal and tailored to THIS specific person in THIS moment.
+
+End your FINAL reply (when complete=true) with a JSON fenced block:
 \`\`\`json
 {"intent":"pending_karma|full_consultation|business_astrology|marriage|numerology|muhurat|btr|vastu|other","name":"...","userType":"Individual|Business Founder|Family|Other","dob":"YYYY-MM-DD","tob":"HH:MM","pob":"...","email":"...","phone":"...","query":"...","complete":true}
 \`\`\`
@@ -69,13 +71,13 @@ async function callGroq(messages, env) {
   return data.choices?.[0]?.message?.content || '';
 }
 
-async function callCerebras(messages, env) {
-  const res = await fetch('https://api.cerebras.ai/v1/chat/completions', {
+async function callAgnes(messages, env) {
+  const res = await fetch('https://apihub.agnes-ai.com/v1/chat/completions', {
     method: 'POST',
-    headers: { Authorization: `Bearer ${env.CEREBRAS_API_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model: 'llama3.1-8b', messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...messages], temperature: 0.85, max_tokens: 600 })
+    headers: { Authorization: `Bearer ${env.AGNES_API_KEY}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ model: 'agnes-3.0-flash', messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...messages], temperature: 0.85, max_tokens: 700 })
   });
-  if (!res.ok) throw new Error(`cerebras ${res.status}`);
+  if (!res.ok) throw new Error(`agnes ${res.status}`);
   const data = await res.json();
   return data.choices?.[0]?.message?.content || '';
 }
@@ -103,13 +105,13 @@ export async function POST(request) {
 
   const env = {
     GROQ_API_KEY: process.env.GROQ_API_KEY,
-    CEREBRAS_API_KEY: process.env.CEREBRAS_API_KEY,
+    AGNES_API_KEY: process.env.CEREBRAS_API_KEY,
     GEMINI_API_KEY: process.env.GEMINI_API_KEY
   };
 
   const providers = [
     { name: 'groq', enabled: () => !!env.GROQ_API_KEY, call: () => callGroq(messages, env) },
-    { name: 'cerebras', enabled: () => !!env.CEREBRAS_API_KEY, call: () => callCerebras(messages, env) },
+    { name: 'agnes', enabled: () => !!env.AGNES_API_KEY, call: () => callAgnes(messages, env) },
     { name: 'gemini', enabled: () => !!env.GEMINI_API_KEY, call: () => callGemini(messages, env) }
   ];
 
