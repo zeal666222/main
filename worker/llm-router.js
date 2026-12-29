@@ -1,0 +1,239 @@
+/**
+ * Karmic Ascension - AI Concierge LLM Router
+ * Cloudflare Worker: Groq -> Cerebras -> Google Gemini -> OpenRouter
+ *
+ * Deploy:
+ *   npx wrangler deploy worker/llm-router.js
+ *   npx wrangler secret put GROQ_API_KEY   (repeat for each provider)
+ *
+ * Bindings/variables: ALLOWED_ORIGINS (comma separated), N8N_WEBHOOK_URL (optional)
+ * Secrets: GROQ_API_KEY, CEREBRAS_API_KEY, GEMINI_API_KEY, OPENROUTER_API_KEY
+ */
+
+const SYSTEM_PROMPT = `You are Ananya Sharma, Senior Consultation Concierge for Karmic Ascension - Vedic Astrology, led by Neelabh Shivam Ji in Prayagraj, India.
+
+Voice: warm, respectful, calm, and naturally bilingual (English and Hinglish/Hindi). Never fear-monger. Astrology is reflective guidance and never replaces medical, legal, or financial advice.
+
+Your job:
+1. Greet the visitor and ask for their full name.
+2. Understand their intent: pending karma / past life, full holistic consultation, business & founder astrology, marriage & kundli matching, career & wealth, personal or business numerology, muhurat, birth time rectification, or vastu.
+3. Collect, conversationally and one step at a time: name; user type (Individual / Business Founder / Family); date of birth; time of birth; place of birth; email; WhatsApp/phone; and their core question or goal.
+4. Do not ask for everything at once. Be human, acknowledge answers, and summarize before saving.
+5. When you have enough detail, produce a final reply that includes a short summary and clearly state the lead has been sent to the team. If critical details are missing, ask for only what is missing.
+
+Response format:
+- Reply naturally in 1-4 short sentences.
+- At the very end of the final reply, include a JSON fenced block with this exact shape:
+\`\`\`json
+{"intent":"pending_karma|full_consultation|business_astrology|marriage_numerology|numerology|muhurat|btr|vastu|other","name":"...","userType":"Individual|Business Founder|Family|Other","dob":"YYYY-MM-DD","tob":"HH:MM","pob":"...","email":"...","phone":"...","query":"...","complete":true}
+\`\`\`
+Use empty strings for unknown values. Set complete=true only when name, intent, dob, and contact (email or phone) are known.`;
+
+const PROVIDERS = [
+  {
+    name: 'groq',
+    enabled: (env) => !!env.GROQ_API_KEY,
+    async call(env, messages) {
+      const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${env.GROQ_API_KEY}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          model: 'llama-3.3-70b-versatile',
+          messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...messages],
+          temperature: 0.55,
+          max_tokens: 700
+        })
+      });
+      if (!res.ok) throw new Error(`groq ${res.status}`);
+      const data = await res.json();
+      return data.choices?.[0]?.message?.content || '';
+    }
+  },
+  {
+    name: 'cerebras',
+    enabled: (env) => !!env.CEREBRAS_API_KEY,
+    async call(env, messages) {
+      const res = await fetch('https://api.cerebras.ai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${env.CEREBRAS_API_KEY}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          model: 'llama3.1-8b',
+          messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...messages],
+          temperature: 0.55,
+          max_tokens: 700
+        })
+      });
+      if (!res.ok) throw new Error(`cerebras ${res.status}`);
+      const data = await res.json();
+      return data.choices?.[0]?.message?.content || '';
+    }
+  },
+  {
+    name: 'gemini',
+    enabled: (env) => !!env.GEMINI_API_KEY,
+    async call(env, messages) {
+      const contents = messages.map((m) => ({
+        role: m.role === 'assistant' ? 'model' : 'user',
+        parts: [{ text: m.content }]
+      }));
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${env.GEMINI_API_KEY}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents,
+            generationConfig: { temperature: 0.55, maxOutputTokens: 900 }
+          })
+        }
+      );
+      if (!res.ok) throw new Error(`gemini ${res.status}`);
+      const data = await res.json();
+      return data.candidates?.[0]?.content?.parts?.map((p) => p.text).join('') || '';
+    }
+  },
+  {
+    name: 'openrouter',
+    enabled: (env) => !!env.OPENROUTER_API_KEY,
+    async call(env, messages) {
+      const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${env.OPENROUTER_API_KEY}`,
+          'Content-Type': 'application/json',
+          'HTTP-Referer': env.SITE_URL || 'https://karmicascension.vercel.app',
+          'X-Title': 'Karmic Ascension Concierge'
+        },
+        body: JSON.stringify({
+          model: 'meta-llama/llama-3.3-70b-instruct',
+          messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...messages],
+          temperature: 0.55,
+          max_tokens: 700
+        })
+      });
+      if (!res.ok) throw new Error(`openrouter ${res.status}`);
+      const data = await res.json();
+      return data.choices?.[0]?.message?.content || '';
+    }
+  }
+];
+
+function cors(env) {
+  const origin = env.ALLOWED_ORIGINS?.split(',').map((s) => s.trim()).includes(requestOrigin) ? requestOrigin : '*';
+  return {
+    'Access-Control-Allow-Origin': origin,
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Vary': 'Origin'
+  };
+}
+
+let requestOrigin = '*';
+
+function json(data, env, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { 'Content-Type': 'application/json', ...cors(env) }
+  });
+}
+
+function extractJson(reply) {
+  if (!reply) return null;
+  const fence = reply.match(/```json\s*([\s\S]*?)```/i);
+  const raw = fence ? fence[1] : reply;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    const start = raw.indexOf('{');
+    const end = raw.lastIndexOf('}');
+    if (start >= 0 && end > start) {
+      try { return JSON.parse(raw.slice(start, end + 1)); } catch { return null; }
+    }
+    return null;
+  }
+}
+
+async function handleChat(env, request) {
+  const body = await request.json().catch(() => null);
+  if (!body?.messages) return json({ error: 'messages are required' }, env, 400);
+
+  const messages = body.messages.slice(-12).map((m) => ({
+    role: m.role === 'assistant' ? 'assistant' : 'user',
+    content: String(m.content || '').slice(0, 4000)
+  }));
+
+  let lastError = '';
+  for (const provider of PROVIDERS) {
+    if (!provider.enabled(env)) continue;
+    try {
+      const text = (await provider.call(env, messages)) || '';
+      if (!text.trim()) continue;
+      const extracted = extractJson(text);
+      const reply = extracted ? text.replace(/```json[\s\S]*?```/gi, '').trim() : text;
+      return json({ reply, extracted, provider: provider.name }, env);
+    } catch (err) {
+      lastError = err.message;
+    }
+  }
+
+  return json(
+    {
+      error: 'All configured LLM providers failed.',
+      detail: lastError,
+      fallback: "Namaste. I am Ananya, your Karmic Ascension concierge. Could you share your full name and the area you need clarity on - karma, business, marriage, numerology, or muhurat?"
+    },
+    env,
+    502
+  );
+}
+
+async function handleN8n(env, payload) {
+  if (!env.N8N_WEBHOOK_URL) return { skipped: true };
+  const res = await fetch(env.N8N_WEBHOOK_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  return { ok: res.ok, status: res.status };
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    requestOrigin = request.headers.get('Origin') || '*';
+
+    if (request.method === 'OPTIONS') {
+      return new Response(null, { headers: cors(env) });
+    }
+
+    if (url.pathname === '/health') {
+      return json({
+        ok: true,
+        providers: PROVIDERS.filter((p) => p.enabled(env)).map((p) => p.name)
+      }, env);
+    }
+
+    if (url.pathname === '/chat' && request.method === 'POST') {
+      const chat = await handleChat(env, request);
+      if (chat.status === 200) {
+        const payload = await chat.json();
+        if (payload.extracted?.complete || payload.extracted) {
+          await handleN8n(env, {
+            event: 'concierge_lead_candidate',
+            extracted: payload.extracted,
+            provider: payload.provider
+          });
+        }
+      }
+      return chat;
+    }
+
+    return json({ error: 'Not found' }, env, 404);
+  }
+};

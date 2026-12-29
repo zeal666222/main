@@ -1,0 +1,878 @@
+'use client';
+
+import Link from 'next/link';
+import { useEffect, useMemo, useState } from 'react';
+import {
+  Activity,
+  ArrowLeft,
+  CalendarDays,
+  Download,
+  ImagePlus,
+  Loader2,
+  LogOut,
+  Mail,
+  MessageSquare,
+  Plus,
+  RefreshCw,
+  Save,
+  Search,
+  ShieldCheck,
+  Sparkles,
+  Upload,
+  UserRound,
+  X
+} from 'lucide-react';
+import { useAuth } from '@/lib/auth';
+import { getSupabase } from '@/lib/supabase/client';
+import { formatDate, statusTone } from '@/lib/utils';
+
+const tabs = [
+  { id: 'leads', label: 'Leads CRM' },
+  { id: 'activity', label: 'Activity' },
+  { id: 'content', label: 'Site Content & CMS' },
+  { id: 'services', label: 'Services' }
+];
+
+const statusLabels = {
+  new: 'New',
+  contacted: 'Contacted',
+  scheduled: 'Scheduled',
+  paid: 'Paid',
+  closed: 'Closed'
+};
+
+const serviceCategories = ['individual', 'business'];
+const disciplines = ['astrology', 'numerology', 'both', 'vastu'];
+
+const emptyContent = {
+  hero_title: '',
+  hero_subtitle: '',
+  hero_image_url: '/images/portrait-neelabh.svg',
+  about_bio: '',
+  about_image_url: '/images/portrait-neelabh.svg',
+  lineage_image_url: '/images/gallery-2.svg',
+  concierge_avatar_url: '/images/ananya.svg',
+  whatsapp_number: '+91-8736066349',
+  contact_email: 'karmicascension@neelabhshivam.com',
+  admin_email: 'neelabh.shivam.ns@gmail.com',
+  consultation_hours: '07:00 pm - 09:30 pm IST (by appointment)',
+  instagram_url: 'https://instagram.com/karmic_ascension_vedic_astro',
+  youtube_url: 'https://youtube.com/@karmicascension',
+  facebook_url: 'https://facebook.com/karmicascension',
+  astrosage_url: 'https://varta.astrosage.com/astrologer/neelabhastro3454',
+  gallery: '[]'
+};
+
+const CSV_HEADERS = ['ID', 'Created At', 'Name', 'Email', 'Phone', 'DOB', 'TOB', 'POB', 'User Type', 'Service', 'Source', 'Status', 'Query', 'Notes'];
+
+function downloadCSV(rows) {
+  const csv = [CSV_HEADERS, ...rows]
+    .map((row) => row.map((value) => `"${String(value ?? '').replace(/"/g, '""')}"`).join(','))
+    .join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'karmic-ascension-leads.csv';
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+export default function AdminExperience() {
+  const { user, profile, loading, configured, isAdmin, signOut, refreshProfile } = useAuth();
+  const [tab, setTab] = useState('leads');
+  const [leads, setLeads] = useState([]);
+  const [activities, setActivities] = useState([]);
+  const [content, setContent] = useState(emptyContent);
+  const [gallery, setGallery] = useState([]);
+  const [services, setServices] = useState([]);
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [transcript, setTranscript] = useState(null);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [newService, setNewService] = useState({
+    title: '',
+    category: 'individual',
+    discipline: 'astrology',
+    short_desc: '',
+    price_inr: '',
+    price_usd: '',
+    duration_mins: 30,
+    page_slug: '',
+    is_featured: false,
+    is_active: true
+  });
+
+  useEffect(() => {
+    if (!isAdmin || !configured) return;
+    let active = true;
+    const supabase = getSupabase();
+    if (!supabase) return;
+
+    async function load() {
+      const [leadsResult, activitiesResult, contentResult, servicesResult] = await Promise.all([
+        supabase.from('leads').select('*').order('created_at', { ascending: false }),
+        supabase.from('user_activities').select('*').order('created_at', { ascending: false }).limit(300),
+        supabase.from('site_content').select('key, value'),
+        supabase.from('services').select('*').order('sort_order', { ascending: true })
+      ]);
+
+      if (!active) return;
+      if (leadsResult.error) setError(leadsResult.error.message);
+      else setLeads(leadsResult.data || []);
+      if (activitiesResult.error) setError(activitiesResult.error.message);
+      else setActivities(activitiesResult.data || []);
+
+      const contentMap = { ...emptyContent };
+      (contentResult.data || []).forEach((row) => {
+        contentMap[row.key] = row.value ?? '';
+      });
+      setContent(contentMap);
+      try {
+        setGallery(JSON.parse(contentMap.gallery || '[]'));
+      } catch {
+        setGallery([]);
+      }
+      if (servicesResult.error) setError(servicesResult.error.message);
+      else setServices(servicesResult.data || []);
+    }
+
+    load();
+    return () => {
+      active = false;
+    };
+  }, [isAdmin, configured]);
+
+  const filteredLeads = useMemo(
+    () =>
+      leads.filter((lead) => {
+        const matchesStatus = statusFilter === 'all' || lead.status === statusFilter;
+        const haystack = [
+          lead.full_name,
+          lead.email,
+          lead.phone,
+          lead.service_name,
+          lead.user_query,
+          lead.admin_notes
+        ]
+          .join(' ')
+          .toLowerCase();
+        return matchesStatus && haystack.includes(search.toLowerCase());
+      }),
+    [leads, search, statusFilter]
+  );
+
+  const counts = {
+    total: leads.length,
+    new: leads.filter((lead) => lead.status === 'new').length,
+    scheduled: leads.filter((lead) => ['scheduled', 'paid'].includes(lead.status)).length,
+    closed: leads.filter((lead) => lead.status === 'closed').length
+  };
+
+  const updateLead = async (id, patch) => {
+    const supabase = getSupabase();
+    if (!supabase) return;
+    setLeads((current) => current.map((lead) => (lead.id === id ? { ...lead, ...patch } : lead)));
+    const { error: updateError } = await supabase.from('leads').update(patch).eq('id', id);
+    if (updateError) {
+      setError(updateError.message);
+      setLeads((current) => current.map((lead) => (lead.id === id ? leads.find((item) => item.id === id) : lead)));
+    }
+  };
+
+  const uploadFile = async (file, folder) => {
+    const supabase = getSupabase();
+    if (!supabase) throw new Error('Supabase is not configured.');
+    const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg';
+    const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
+    const { error } = await supabase.storage.from('site-media').upload(path, file, { cacheControl: '3600', upsert: false });
+    if (error) throw new Error(error.message);
+    const { data } = supabase.storage.from('site-media').getPublicUrl(path);
+    return data.publicUrl;
+  };
+
+  const saveContent = async () => {
+    setSaving(true);
+    setError('');
+    setMessage('');
+    const supabase = getSupabase();
+    if (!supabase) {
+      setSaving(false);
+      return;
+    }
+    const rows = Object.entries(content)
+      .filter(([key]) => key !== 'gallery')
+      .map(([key, value]) => ({
+        key,
+        label: key.replace(/_/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase()),
+        content_type: key === 'hero_image_url' || key.endsWith('_image_url') || key.endsWith('_url') ? 'text' : 'text',
+        value: String(value ?? '')
+      }));
+    rows.push({ key: 'gallery', label: 'Gallery', content_type: 'json', value: JSON.stringify(gallery) });
+
+    const { error: upsertError } = await supabase.from('site_content').upsert(rows, { onConflict: 'key' });
+    if (upsertError) {
+      setError(upsertError.message);
+      setSaving(false);
+      return;
+    }
+    setMessage('Site content and gallery saved. Refreshing pages to verify…');
+    setSaving(false);
+    setTimeout(() => window.location.reload(), 900);
+  };
+
+  const addGalleryImage = async (event) => {
+    event.preventDefault();
+    const input = event.target;
+    const file = input.files?.[0];
+    const title = input.title?.value?.trim() || 'New Gallery Image';
+    const caption = input.caption?.value?.trim() || 'Added through the Admin CMS.';
+    if (!file) return;
+    setSaving(true);
+    setError('');
+    try {
+      const url = await uploadFile(file, 'gallery');
+      setGallery((current) => [...current, { id: `gallery-${Date.now()}`, title, caption, url, alt: title }]);
+      input.reset();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const removeGalleryImage = (id) => {
+    setGallery((current) => current.filter((item) => item.id !== id));
+  };
+
+  const createService = async (event) => {
+    event.preventDefault();
+    const supabase = getSupabase();
+    if (!supabase) return;
+    setSaving(true);
+    setError('');
+    const { error: insertError } = await supabase.from('services').insert({
+      title: newService.title,
+      category: newService.category,
+      discipline: newService.discipline,
+      short_desc: newService.short_desc,
+      price_inr: Number(newService.price_inr) || 0,
+      price_usd: Number(newService.price_usd) || 0,
+      duration_mins: Number(newService.duration_mins) || 0,
+      page_slug: newService.page_slug || null,
+      is_featured: newService.is_featured,
+      is_active: newService.is_active,
+      sort_order: services.length + 1
+    });
+    if (insertError) {
+      setError(insertError.message);
+      setSaving(false);
+      return;
+    }
+    setNewService({
+      title: '',
+      category: 'individual',
+      discipline: 'astrology',
+      short_desc: '',
+      price_inr: '',
+      price_usd: '',
+      duration_mins: 30,
+      page_slug: '',
+      is_featured: false,
+      is_active: true
+    });
+    setSaving(false);
+    const { data } = await supabase.from('services').select('*').order('sort_order', { ascending: true });
+    setServices(data || []);
+    setMessage('Service created.');
+  };
+
+  const updateService = async (service, patch) => {
+    const supabase = getSupabase();
+    if (!supabase) return;
+    setServices((current) => current.map((item) => (item.id === service.id ? { ...item, ...patch } : item)));
+    const { error: updateError } = await supabase.from('services').update(patch).eq('id', service.id);
+    if (updateError) {
+      setError(updateError.message);
+      setServices((current) => current.map((item) => (item.id === service.id ? service : item)));
+    }
+  };
+
+  if (loading) {
+    return (
+      <section className="section">
+        <div className="container-narrow" style={{ textAlign: 'center', padding: '4rem 0' }}>
+          <Loader2 size={36} color="var(--gold)" style={{ animation: 'spin 1s linear infinite' }} aria-hidden="true" />
+          <p className="muted" style={{ marginTop: '1rem' }}>Verifying admin access…</p>
+        </div>
+      </section>
+    );
+  }
+
+  if (!configured) {
+    return (
+      <section className="section">
+        <div className="container-narrow">
+          <div className="panel" style={{ padding: '2rem', textAlign: 'center' }}>
+            <ShieldCheck size={36} color="var(--gold)" style={{ marginInline: 'auto' }} aria-hidden="true" />
+            <h1 className="display">Admin CRM &amp; CMS</h1>
+            <p className="muted">Supabase is not configured. Add <code>NEXT_PUBLIC_SUPABASE_URL</code> and <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code> to <code>.env.local</code>, restart, and sign in with an admin profile.</p>
+            <Link className="btn btn-secondary btn-sm" href="/login">Go to Sign In</Link>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  if (!user) {
+    return (
+      <section className="section">
+        <div className="container-narrow" style={{ textAlign: 'center' }}>
+          <h1 className="display">Admin <em>Sign In Required</em></h1>
+          <p className="muted">Sign in with an admin profile to manage leads, content and services.</p>
+          <Link className="btn btn-primary" href="/login">Go to Sign In</Link>
+        </div>
+      </section>
+    );
+  }
+
+  if (!isAdmin) {
+    return (
+      <section className="section">
+        <div className="container-narrow">
+          <div className="panel" style={{ padding: '2rem', textAlign: 'center' }}>
+            <ShieldCheck size={36} color="var(--error)" style={{ marginInline: 'auto' }} aria-hidden="true" />
+            <h1 className="display">Access <em>Restricted</em></h1>
+            <p className="muted">
+              Your profile is not an admin. To promote the signed-in account, run this in the Supabase SQL Editor while signed in as that user:
+            </p>
+            <pre style={{ textAlign: 'left', background: 'var(--cream)', border: '1px solid var(--line-soft)', borderRadius: '10px', padding: '1rem', overflow: 'auto' }}>
+              update public.profiles set role = 'admin' where email = '{user.email}';
+            </pre>
+            <p className="tiny muted">Then refresh this page.</p>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={signOut}><LogOut size={16} aria-hidden="true" /> Sign Out</button>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <section className="section">
+      <div className="container-wide">
+        <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap', alignItems: 'flex-start' }}>
+          <div>
+            <span className="badge badge-gold"><ShieldCheck size={14} aria-hidden="true" /> Admin CRM &amp; Live CMS</span>
+            <h1 className="display" style={{ marginTop: '0.8rem' }}>Admin <em>Command Center</em></h1>
+            <p className="muted">Manage leads, activity, site content, photos and services. Changes write directly to Supabase.</p>
+          </div>
+          <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => window.location.reload()}><RefreshCw size={16} aria-hidden="true" /> Refresh</button>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={signOut}><LogOut size={16} aria-hidden="true" /> Sign Out</button>
+          </div>
+        </div>
+
+        <div className="admin-shell" style={{ marginTop: '1.6rem' }}>
+          <aside className="panel" style={{ padding: '1rem', position: 'sticky', top: '120px' }}>
+            <div className="admin-nav">
+              {tabs.map((item) => (
+                <button key={item.id} type="button" className={tab === item.id ? 'active' : ''} onClick={() => setTab(item.id)}>
+                  {item.label}
+                </button>
+              ))}
+            </div>
+            <div style={{ marginTop: '1.2rem', paddingTop: '1rem', borderTop: '1px solid var(--line-soft)' }}>
+              <p className="tiny muted" style={{ margin: 0 }}>
+                Signed in as <strong>{profile?.full_name || user.email}</strong>
+              </p>
+              <Link className="link-arrow" href="/" style={{ marginTop: '0.6rem' }}>Back to Site <ArrowLeft size={15} aria-hidden="true" /></Link>
+            </div>
+          </aside>
+
+          <div style={{ display: 'grid', gap: '1.4rem', minWidth: 0 }}>
+            {error && <div className="alert alert-error">{error}</div>}
+            {message && <div className="alert alert-success">{message}</div>}
+
+            {tab === 'leads' && (
+              <>
+                <div className="kpi-grid">
+                  <div className="kpi-card"><span className="label">Total Leads</span><span className="value">{counts.total}</span><span className="tiny muted">All sources</span></div>
+                  <div className="kpi-card"><span className="label">New</span><span className="value">{counts.new}</span><span className="tiny muted">Awaiting contact</span></div>
+                  <div className="kpi-card"><span className="label">Scheduled / Paid</span><span className="value">{counts.scheduled}</span><span className="tiny muted">Upcoming or received</span></div>
+                  <div className="kpi-card"><span className="label">Closed</span><span className="value">{counts.closed}</span><span className="tiny muted">Completed history</span></div>
+                </div>
+
+                <div className="panel" style={{ padding: '1.2rem' }}>
+                  <div className="grid grid-2" style={{ gap: '0.8rem' }}>
+                    <div className="field">
+                      <label htmlFor="admin-search">Search leads</label>
+                      <div style={{ position: 'relative' }}>
+                        <Search size={17} style={{ position: 'absolute', left: '0.8rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--muted)' }} aria-hidden="true" />
+                        <input id="admin-search" className="input" style={{ paddingLeft: '2.4rem' }} value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Name, email, service, notes…" />
+                      </div>
+                    </div>
+                    <div className="field">
+                      <label htmlFor="admin-status">Filter by status</label>
+                      <select id="admin-status" className="input" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
+                        <option value="all">All statuses</option>
+                        {Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                      </select>
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', gap: '0.6rem', marginTop: '1rem', flexWrap: 'wrap' }}>
+                    <button type="button" className="btn btn-secondary btn-sm" onClick={() => downloadCSV(filteredLeads.map((lead) => [lead.id, lead.created_at, lead.full_name, lead.email, lead.phone, lead.dob, lead.tob, lead.pob, lead.user_type, lead.service_name, lead.lead_source, lead.status, lead.user_query, lead.admin_notes]))}>
+                      <Download size={16} aria-hidden="true" /> Export CSV
+                    </button>
+                    <button type="button" className="btn btn-secondary btn-sm" onClick={() => setLeads((current) => [...current].sort((a, b) => new Date(b.created_at) - new Date(a.created_at)))}>
+                      <RefreshCw size={16} aria-hidden="true" /> Sort Newest
+                    </button>
+                    <span className="tiny muted" style={{ alignSelf: 'center' }}>{filteredLeads.length} of {leads.length} leads</span>
+                  </div>
+                </div>
+
+                <div className="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Client &amp; Contact</th>
+                        <th>Birth / User Type</th>
+                        <th>Service / Source / Query</th>
+                        <th>Status</th>
+                        <th>Admin Notes</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredLeads.length === 0 && (
+                        <tr><td colSpan={6} style={{ textAlign: 'center', padding: '2rem' }}>No leads match the current filters.</td></tr>
+                      )}
+                      {filteredLeads.map((lead) => (
+                        <tr key={lead.id}>
+                          <td>
+                            <strong>{lead.full_name}</strong>
+                            <div className="tiny muted">{lead.email}</div>
+                            <div className="tiny muted">{lead.phone || '—'}</div>
+                          </td>
+                          <td>
+                            {lead.dob || '—'} {lead.tob ? `, ${lead.tob}` : ''}<br />
+                            <span className="tiny muted">{lead.pob || '—'}</span>
+                            <div className="tiny muted">{lead.user_type || 'Individual'}</div>
+                          </td>
+                          <td>
+                            <strong>{lead.service_name || 'General'}</strong>
+                            <div className="tiny muted">{lead.lead_source} · {formatDate(lead.created_at)}</div>
+                            <p className="small" style={{ margin: '0.4rem 0 0' }}>{lead.user_query || '—'}</p>
+                          </td>
+                          <td>
+                            <select
+                              className="input"
+                              style={{ minHeight: '38px', padding: '0.4rem 0.6rem', fontSize: '0.8rem' }}
+                              value={lead.status}
+                              onChange={(event) => updateLead(lead.id, { status: event.target.value })}
+                              aria-label={`Status for ${lead.full_name}`}
+                            >
+                              {Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                            </select>
+                          </td>
+                          <td>
+                            <input
+                              className="input"
+                              style={{ minHeight: '38px', padding: '0.45rem 0.6rem', fontSize: '0.8rem' }}
+                              defaultValue={lead.admin_notes || ''}
+                              onBlur={(event) => updateLead(lead.id, { admin_notes: event.target.value })}
+                              placeholder="Add admin notes…"
+                              aria-label={`Admin notes for ${lead.full_name}`}
+                            />
+                          </td>
+                          <td>
+                            <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+                              <a
+                                className="btn btn-secondary btn-sm"
+                                href={`https://wa.me/918736066349?text=${encodeURIComponent(`Hello ${lead.full_name}, this is Neelabh Ji's team regarding your ${lead.service_name || 'consultation'} request (${lead.id}).`)}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                aria-label="WhatsApp lead"
+                              >
+                                <MessageSquare size={16} aria-hidden="true" />
+                              </a>
+                              <button
+                                type="button"
+                                className="btn btn-secondary btn-sm"
+                                onClick={() => setTranscript(lead)}
+                                aria-label="View transcript"
+                              >
+                                <MessageSquare size={16} aria-hidden="true" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                <div className="panel" style={{ padding: '1.2rem' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap', alignItems: 'center' }}>
+                    <div>
+                      <h3 style={{ margin: 0, fontSize: '1.2rem' }}>Lead Pipeline Notes</h3>
+                      <p className="small muted" style={{ margin: '0.3rem 0 0' }}>
+                        Status flow: New → Contacted → Scheduled → Paid → Closed. Notes save on blur.
+                      </p>
+                    </div>
+                    <span className="badge badge-muted">{filteredLeads.length} visible</span>
+                  </div>
+                </div>
+              </>
+            )}
+
+            {tab === 'activity' && (
+              <>
+                <div className="kpi-grid">
+                  <div className="kpi-card"><span className="label">Events Loaded</span><span className="value">{activities.length}</span><span className="tiny muted">Latest 300</span></div>
+                  <div className="kpi-card"><span className="label">Lead Events</span><span className="value">{activities.filter((item) => item.action_type === 'lead_create').length}</span><span className="tiny muted">Form / concierge / tool</span></div>
+                  <div className="kpi-card"><span className="label">Horoscope Events</span><span className="value">{activities.filter((item) => item.action_type === 'daily_horoscope').length}</span><span className="tiny muted">Intent signals</span></div>
+                </div>
+                <div className="panel" style={{ padding: '1.2rem' }}>
+                  <h2 style={{ fontSize: 'clamp(1.4rem, 1.2rem + 1vw, 1.9rem)' }}>User Activity Feed</h2>
+                  <p className="small muted">Intent signals from the concierge, tools, bookings and portal.</p>
+                </div>
+                <div className="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Time</th>
+                        <th>Actor</th>
+                        <th>Action</th>
+                        <th>Metadata</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {activities.length === 0 && <tr><td colSpan={4} style={{ textAlign: 'center', padding: '2rem' }}>No activity yet.</td></tr>}
+                      {activities.map((item) => (
+                        <tr key={item.id}>
+                          <td className="tiny">{new Date(item.created_at).toLocaleString('en-GB')}</td>
+                          <td>
+                            <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                              <span className="badge badge-muted"><UserRound size={13} aria-hidden="true" /></span>
+                              <span>{item.user_email || item.user_id || 'Anonymous'}</span>
+                            </div>
+                          </td>
+                          <td><strong>{item.action_type}</strong></td>
+                          <td className="tiny"><pre style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{JSON.stringify(item.metadata, null, 2)}</pre></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
+
+            {tab === 'content' && (
+              <>
+                <div className="kpi-grid">
+                  <div className="kpi-card"><span className="label">Content Keys</span><span className="value">{Object.keys(content).length}</span><span className="tiny muted">Editable CMS fields</span></div>
+                  <div className="kpi-card"><span className="label">Gallery Images</span><span className="value">{gallery.length}</span><span className="tiny muted">Supabase site-media</span></div>
+                  <div className="kpi-card"><span className="label">Services</span><span className="value">{services.length}</span><span className="tiny muted">Active/inactive</span></div>
+                </div>
+
+                <div className="panel" style={{ padding: 'clamp(1.2rem, 2vw, 1.8rem)' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap', alignItems: 'center' }}>
+                    <div>
+                      <h2 style={{ fontSize: 'clamp(1.4rem, 1.2rem + 1vw, 1.9rem)' }}>Site Content &amp; Photo CMS</h2>
+                      <p className="small muted" style={{ margin: '0.3rem 0 0' }}>Edit copy, contact details and images. Images upload to the public <code>site-media</code> bucket.</p>
+                    </div>
+                    <button type="button" className="btn btn-primary btn-sm" onClick={saveContent} disabled={saving}>
+                      <Save size={16} aria-hidden="true" /> {saving ? 'Saving…' : 'Save All Content'}
+                    </button>
+                  </div>
+
+                  <div className="grid grid-2" style={{ marginTop: '1.2rem' }}>
+                    <div className="field" style={{ gridColumn: '1 / -1' }}>
+                      <label htmlFor="cms-hero-title">Hero Title</label>
+                      <input id="cms-hero-title" className="input" value={content.hero_title} onChange={(e) => setContent((current) => ({ ...current, hero_title: e.target.value }))} />
+                    </div>
+                    <div className="field" style={{ gridColumn: '1 / -1' }}>
+                      <label htmlFor="cms-hero-sub">Hero Subtitle</label>
+                      <textarea id="cms-hero-sub" className="input" value={content.hero_subtitle} onChange={(e) => setContent((current) => ({ ...current, hero_subtitle: e.target.value }))} />
+                    </div>
+                    <div className="field" style={{ gridColumn: '1 / -1' }}>
+                      <label htmlFor="cms-about-bio">About Biography</label>
+                      <textarea id="cms-about-bio" className="input" value={content.about_bio} onChange={(e) => setContent((current) => ({ ...current, about_bio: e.target.value }))} />
+                    </div>
+                    <div className="field">
+                      <label htmlFor="cms-whatsapp">WhatsApp / Phone</label>
+                      <input id="cms-whatsapp" className="input" value={content.whatsapp_number} onChange={(e) => setContent((current) => ({ ...current, whatsapp_number: e.target.value }))} />
+                    </div>
+                    <div className="field">
+                      <label htmlFor="cms-email">Contact Email</label>
+                      <input id="cms-email" className="input" value={content.contact_email} onChange={(e) => setContent((current) => ({ ...current, contact_email: e.target.value }))} />
+                    </div>
+                    <div className="field">
+                      <label htmlFor="cms-hours">Consultation Hours</label>
+                      <input id="cms-hours" className="input" value={content.consultation_hours} onChange={(e) => setContent((current) => ({ ...current, consultation_hours: e.target.value }))} />
+                    </div>
+                    <div className="field">
+                      <label htmlFor="cms-admin-email">Admin Email</label>
+                      <input id="cms-admin-email" className="input" value={content.admin_email} onChange={(e) => setContent((current) => ({ ...current, admin_email: e.target.value }))} />
+                    </div>
+                    <div className="field">
+                      <label htmlFor="cms-instagram">Instagram URL</label>
+                      <input id="cms-instagram" className="input" value={content.instagram_url} onChange={(e) => setContent((current) => ({ ...current, instagram_url: e.target.value }))} />
+                    </div>
+                    <div className="field">
+                      <label htmlFor="cms-youtube">YouTube URL</label>
+                      <input id="cms-youtube" className="input" value={content.youtube_url} onChange={(e) => setContent((current) => ({ ...current, youtube_url: e.target.value }))} />
+                    </div>
+                    <div className="field">
+                      <label htmlFor="cms-facebook">Facebook URL</label>
+                      <input id="cms-facebook" className="input" value={content.facebook_url} onChange={(e) => setContent((current) => ({ ...current, facebook_url: e.target.value }))} />
+                    </div>
+                    <div className="field">
+                      <label htmlFor="cms-astrosage">AstroSage URL</label>
+                      <input id="cms-astrosage" className="input" value={content.astrosage_url} onChange={(e) => setContent((current) => ({ ...current, astrosage_url: e.target.value }))} />
+                    </div>
+                  </div>
+
+                  <div style={{ marginTop: '1.4rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
+                    <label className="panel" style={{ padding: '1rem', display: 'block' }}>
+                      <span className="tiny" style={{ fontWeight: 900, textTransform: 'uppercase' }}>Hero Portrait</span>
+                      <input type="file" accept="image/*" className="input" style={{ marginTop: '0.6rem' }} onChange={async (event) => {
+                        const file = event.target.files?.[0];
+                        if (!file) return;
+                        try {
+                          const url = await uploadFile(file, 'hero');
+                          setContent((current) => ({ ...current, hero_image_url: url }));
+                        } catch (err) { setError(err.message); }
+                      }} />
+                      <img src={content.hero_image_url} alt="Hero portrait" style={{ width: '100%', aspectRatio: '4 / 5', objectFit: 'cover', borderRadius: '10px', marginTop: '0.6rem' }} />
+                    </label>
+                    <label className="panel" style={{ padding: '1rem', display: 'block' }}>
+                      <span className="tiny" style={{ fontWeight: 900, textTransform: 'uppercase' }}>About Portrait</span>
+                      <input type="file" accept="image/*" className="input" style={{ marginTop: '0.6rem' }} onChange={async (event) => {
+                        const file = event.target.files?.[0];
+                        if (!file) return;
+                        try {
+                          const url = await uploadFile(file, 'about');
+                          setContent((current) => ({ ...current, about_image_url: url }));
+                        } catch (err) { setError(err.message); }
+                      }} />
+                      <img src={content.about_image_url} alt="About portrait" style={{ width: '100%', aspectRatio: '4 / 5', objectFit: 'cover', borderRadius: '10px', marginTop: '0.6rem' }} />
+                    </label>
+                    <label className="panel" style={{ padding: '1rem', display: 'block' }}>
+                      <span className="tiny" style={{ fontWeight: 900, textTransform: 'uppercase' }}>Ananya Avatar</span>
+                      <input type="file" accept="image/*" className="input" style={{ marginTop: '0.6rem' }} onChange={async (event) => {
+                        const file = event.target.files?.[0];
+                        if (!file) return;
+                        try {
+                          const url = await uploadFile(file, 'concierge');
+                          setContent((current) => ({ ...current, concierge_avatar_url: url }));
+                        } catch (err) { setError(err.message); }
+                      }} />
+                      <img src={content.concierge_avatar_url} alt="Ananya avatar" style={{ width: '100%', aspectRatio: '1 / 1', objectFit: 'cover', borderRadius: '10px', marginTop: '0.6rem' }} />
+                    </label>
+                  </div>
+
+                  <div style={{ marginTop: '1.4rem' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap', alignItems: 'center' }}>
+                      <div>
+                        <h3 style={{ margin: 0, fontSize: '1.2rem' }}>Gallery Manager</h3>
+                        <p className="small muted" style={{ margin: '0.3rem 0 0' }}>Add photos, rename or remove entries. Save content to publish.</p>
+                      </div>
+                      <span className="badge badge-muted">{gallery.length} images</span>
+                    </div>
+                    <div className="grid grid-2" style={{ marginTop: '0.9rem' }}>
+                      {gallery.map((item) => (
+                        <div key={item.id} className="kpi-card" style={{ display: 'flex', gap: '0.8rem', alignItems: 'center' }}>
+                          <img src={item.url} alt={item.alt || item.title} style={{ width: '64px', height: '80px', objectFit: 'cover', borderRadius: '8px' }} />
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <strong style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.title}</strong>
+                            <span className="tiny muted">{item.caption}</span>
+                          </div>
+                          <button type="button" className="btn btn-ghost btn-sm" onClick={() => removeGalleryImage(item.id)} aria-label={`Remove ${item.title}`}><X size={16} aria-hidden="true" /></button>
+                        </div>
+                      ))}
+                    </div>
+                    <form onSubmit={addGalleryImage} style={{ display: 'grid', gridTemplateColumns: '2fr 1.5fr 1.5fr auto', gap: '0.6rem', marginTop: '0.9rem', alignItems: 'end' }}>
+                      <div className="field">
+                        <label className="tiny">Title</label>
+                        <input name="title" className="input" placeholder="e.g., Prayagraj Morning" />
+                      </div>
+                      <div className="field">
+                        <label className="tiny">Caption</label>
+                        <input name="caption" className="input" placeholder="Short caption" />
+                      </div>
+                      <div className="field">
+                        <label className="tiny">Image</label>
+                        <input name="file" type="file" accept="image/*" className="input" required />
+                      </div>
+                      <button type="submit" className="btn btn-secondary btn-sm" disabled={saving}><ImagePlus size={16} aria-hidden="true" /> Add</button>
+                    </form>
+                    <details style={{ marginTop: '0.9rem' }}>
+                      <summary className="small" style={{ cursor: 'pointer', color: 'var(--maroon)', fontWeight: 800 }}>Advanced: edit gallery JSON</summary>
+                      <textarea className="input" style={{ marginTop: '0.6rem', minHeight: '140px', monospace: true }} defaultValue={JSON.stringify(gallery, null, 2)} onBlur={(event) => {
+                        try {
+                          setGallery(JSON.parse(event.target.value));
+                        } catch {
+                          setError('Gallery JSON is invalid.');
+                        }
+                      }} />
+                    </details>
+                  </div>
+                </div>
+              </>
+            )}
+
+            {tab === 'services' && (
+              <>
+                <div className="kpi-grid">
+                  <div className="kpi-card"><span className="label">Services</span><span className="value">{services.length}</span><span className="tiny muted">Live catalogue</span></div>
+                  <div className="kpi-card"><span className="label">Featured</span><span className="value">{services.filter((service) => service.is_featured).length}</span><span className="tiny muted">Home highlights</span></div>
+                  <div className="kpi-card"><span className="label">Active</span><span className="value">{services.filter((service) => service.is_active).length}</span><span className="tiny muted">Publicly visible</span></div>
+                </div>
+
+                <div className="panel" style={{ padding: 'clamp(1.2rem, 2vw, 1.8rem)' }}>
+                  <h2 style={{ fontSize: 'clamp(1.4rem, 1.2rem + 1vw, 1.9rem)' }}>Services Manager</h2>
+                  <p className="small muted">Edit prices, toggles and details. New services appear in booking and the catalogue after saving.</p>
+
+                  <div className="table-wrap" style={{ marginTop: '1rem' }}>
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Service / Category</th>
+                          <th>INR</th>
+                          <th>USD</th>
+                          <th>Mins</th>
+                          <th>Page Slug</th>
+                          <th>Featured / Active</th>
+                          <th>Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {services.map((service) => (
+                          <tr key={service.id}>
+                            <td>
+                              <input
+                                className="input"
+                                style={{ minHeight: '38px', marginBottom: '0.35rem' }}
+                                defaultValue={service.title}
+                                onBlur={(event) => updateService(service, { title: event.target.value })}
+                                aria-label="Service title"
+                              />
+                              <select
+                                className="input"
+                                style={{ minHeight: '34px', fontSize: '0.78rem' }}
+                                defaultValue={service.category}
+                                onChange={(event) => updateService(service, { category: event.target.value })}
+                                aria-label="Service category"
+                              >
+                                <option value="individual">individual</option>
+                                <option value="business">business</option>
+                              </select>
+                            </td>
+                            <td><input className="input" style={{ minHeight: '38px' }} type="number" defaultValue={service.price_inr} onBlur={(event) => updateService(service, { price_inr: Number(event.target.value) || 0 })} aria-label="INR price" /></td>
+                            <td><input className="input" style={{ minHeight: '38px' }} type="number" defaultValue={service.price_usd} onBlur={(event) => updateService(service, { price_usd: Number(event.target.value) || 0 })} aria-label="USD price" /></td>
+                            <td><input className="input" style={{ minHeight: '38px' }} type="number" defaultValue={service.duration_mins} onBlur={(event) => updateService(service, { duration_mins: Number(event.target.value) || 0 })} aria-label="Duration minutes" /></td>
+                            <td><input className="input" style={{ minHeight: '38px' }} defaultValue={service.page_slug || ''} onBlur={(event) => updateService(service, { page_slug: event.target.value || null })} aria-label="Page slug" /></td>
+                            <td>
+                              <div style={{ display: 'flex', gap: '0.5rem' }}>
+                                <label className="tiny" style={{ display: 'flex', gap: '0.3rem', alignItems: 'center' }}>
+                                  <input type="checkbox" defaultChecked={service.is_featured} onChange={(event) => updateService(service, { is_featured: event.target.checked })} /> Featured
+                                </label>
+                                <label className="tiny" style={{ display: 'flex', gap: '0.3rem', alignItems: 'center' }}>
+                                  <input type="checkbox" defaultChecked={service.is_active} onChange={(event) => updateService(service, { is_active: event.target.checked })} /> Active
+                                </label>
+                              </div>
+                            </td>
+                            <td>
+                              <button type="button" className="btn btn-secondary btn-sm" onClick={() => updateService(service, {})}>
+                                <Save size={15} aria-hidden="true" /> Save
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <div className="panel" style={{ padding: 'clamp(1.2rem, 2vw, 1.8rem)' }}>
+                  <h2 style={{ fontSize: 'clamp(1.4rem, 1.2rem + 1vw, 1.9rem)' }}>Create a Service</h2>
+                  <form onSubmit={createService} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0.8rem', marginTop: '1rem' }}>
+                    <div className="field" style={{ gridColumn: '1 / -1' }}>
+                      <label htmlFor="new-service-title">Title *</label>
+                      <input id="new-service-title" className="input" value={newService.title} onChange={(e) => setNewService((current) => ({ ...current, title: e.target.value }))} required />
+                    </div>
+                    <div className="field">
+                      <label htmlFor="new-service-category">Category</label>
+                      <select id="new-service-category" className="input" value={newService.category} onChange={(e) => setNewService((current) => ({ ...current, category: e.target.value }))}>
+                        <option value="individual">individual</option>
+                        <option value="business">business</option>
+                      </select>
+                    </div>
+                    <div className="field">
+                      <label htmlFor="new-service-discipline">Discipline</label>
+                      <select id="new-service-discipline" className="input" value={newService.discipline} onChange={(e) => setNewService((current) => ({ ...current, discipline: e.target.value }))}>
+                        {disciplines.map((item) => <option key={item} value={item}>{item}</option>)}
+                      </select>
+                    </div>
+                    <div className="field">
+                      <label htmlFor="new-service-inr">Price INR</label>
+                      <input id="new-service-inr" className="input" type="number" min="0" value={newService.price_inr} onChange={(e) => setNewService((current) => ({ ...current, price_inr: e.target.value }))} />
+                    </div>
+                    <div className="field">
+                      <label htmlFor="new-service-usd">Price USD</label>
+                      <input id="new-service-usd" className="input" type="number" min="0" value={newService.price_usd} onChange={(e) => setNewService((current) => ({ ...current, price_usd: e.target.value }))} />
+                    </div>
+                    <div className="field">
+                      <label htmlFor="new-service-duration">Duration (mins)</label>
+                      <input id="new-service-duration" className="input" type="number" min="0" value={newService.duration_mins} onChange={(e) => setNewService((current) => ({ ...current, duration_mins: e.target.value }))} />
+                    </div>
+                    <div className="field">
+                      <label htmlFor="new-service-slug">Page Slug (optional)</label>
+                      <input id="new-service-slug" className="input" value={newService.page_slug} onChange={(e) => setNewService((current) => ({ ...current, page_slug: e.target.value }))} placeholder="e.g., career-wealth" />
+                    </div>
+                    <div className="field">
+                      <label htmlFor="new-service-desc">Short Description</label>
+                      <input id="new-service-desc" className="input" value={newService.short_desc} onChange={(e) => setNewService((current) => ({ ...current, short_desc: e.target.value }))} />
+                    </div>
+                    <div className="field">
+                      <label className="tiny" style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
+                        <input type="checkbox" checked={newService.is_featured} onChange={(e) => setNewService((current) => ({ ...current, is_featured: e.target.checked }))} /> Featured
+                      </label>
+                    </div>
+                    <div className="field">
+                      <label className="tiny" style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
+                        <input type="checkbox" checked={newService.is_active} onChange={(e) => setNewService((current) => ({ ...current, is_active: e.target.checked }))} /> Active
+                      </label>
+                    </div>
+                    <div className="field" style={{ gridColumn: '1 / -1' }}>
+                      <button type="submit" className="btn btn-primary" disabled={saving}>
+                        <Plus size={17} aria-hidden="true" /> {saving ? 'Creating…' : 'Create Service'}
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {transcript && (
+        <div className="lightbox" role="dialog" aria-modal="true" onClick={() => setTranscript(null)}>
+          <div className="lightbox-content" onClick={(event) => event.stopPropagation()} style={{ padding: '1.2rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', alignItems: 'center', flexWrap: 'wrap' }}>
+              <h2 style={{ margin: 0, fontSize: '1.5rem' }}>Transcript: {transcript.full_name}</h2>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => setTranscript(null)}><X size={18} aria-hidden="true" /> Close</button>
+            </div>
+            <pre style={{ whiteSpace: 'pre-wrap', background: 'var(--cream)', border: '1px solid var(--line-soft)', borderRadius: '10px', padding: '1rem', marginTop: '1rem', maxHeight: '60vh', overflow: 'auto' }}>
+              {transcript.chat_transcript || 'No chat transcript was stored for this lead.'}
+            </pre>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}

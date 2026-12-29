@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" role="img" aria-label="Abstract portrait of Neelabh Shivam Ji">
+  <defs>
+    <linearGradient id="portraitBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#7A1024"/>
+      <stop offset="55%" stop-color="#5C0A1B"/>
+      <stop offset="100%" stop-color="#2A0610"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="50%" cy="40%" r="55%">
+      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="skin" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#C98B6B"/>
+      <stop offset="100%" stop-color="#8C5A44"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="1000" fill="url(#portraitBg)"/>
+  <circle cx="400" cy="380" r="300" fill="url(#halo)"/>
+  <g fill="none" stroke="#F59E0B" stroke-opacity="0.55" stroke-width="2">
+    <circle cx="400" cy="360" r="250"/>
+    <circle cx="400" cy="360" r="290" stroke-dasharray="4 10"/>
+    <circle cx="400" cy="360" r="330" opacity="0.4"/>
+  </g>
+  <g fill="#F59E0B" opacity="0.9">
+    <circle cx="180" cy="240" r="4"/><circle cx="640" cy="220" r="4"/>
+    <circle cx="680" cy="620" r="3"/><circle cx="140" cy="640" r="3"/>
+  </g>
+  <path d="M400 150c-90 0-150 60-150 150 0 90 60 160 150 260 90-100 150-170 150-260 0-90-60-150-150-150Z" fill="#2A0610" opacity="0.55"/>
+  <path d="M400 330c-70 0-120 55-120 135 0 85 55 160 120 250 65-90 120-165 120-250 0-80-50-135-120-135Z" fill="url(#skin)"/>
+  <path d="M290 420c0-50 35-90 110-90s110 40 110 90c0 40-25 70-110 70s-110-30-110-70Z" fill="#F3D9C6" opacity="0.95"/>
+  <g fill="#2A0610">
+    <circle cx="355" cy="455" r="9"/>
+    <circle cx="445" cy="455" r="9"/>
+    <path d="M350 505c20 18 60 26 100 26s80-8 100-26" fill="none" stroke="#2A0610" stroke-width="7" stroke-linecap="round"/>
+  </g>
+  <path d="M330 340c20-20 60-30 90-22" fill="none" stroke="#2A0610" stroke-width="5" stroke-linecap="round" opacity="0.6"/>
+  <path d="M400 180v-40" stroke="#F59E0B" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="400" cy="130" r="22" fill="none" stroke="#F59E0B" stroke-width="4"/>
+  <text x="400" y="900" text-anchor="middle" font-family="Georgia, serif" font-size="34" fill="#FFF8EE">Neelabh Shivam Ji</text>
+  <text x="400" y="945" text-anchor="middle" font-family="Arial, sans-serif" font-size="20" fill="#F59E0B" letter-spacing="4">KARMIC ASCENSION</text>
+</svg>

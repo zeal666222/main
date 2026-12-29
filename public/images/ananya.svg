@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="Ananya Sharma AI concierge avatar">
+  <defs>
+    <radialGradient id="ananyaBg" cx="50%" cy="40%" r="60%">
+      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ananyaSkin" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F3D9C6"/>
+      <stop offset="100%" stop-color="#D9A98C"/>
+    </linearGradient>
+  </defs>
+  <rect width="240" height="240" rx="120" fill="#5C0A1B"/>
+  <circle cx="120" cy="112" r="86" fill="url(#ananyaBg)"/>
+  <circle cx="120" cy="108" r="66" fill="none" stroke="#F59E0B" stroke-width="2" stroke-dasharray="4 6" opacity="0.8"/>
+  <path d="M120 52c-30 0-52 22-52 54 0 34 22 66 52 92 30-26 52-58 52-92 0-32-22-54-52-54Z" fill="url(#ananyaSkin)"/>
+  <path d="M70 108c0-24 22-44 50-44s50 20 50 44c0 24-18 42-50 42s-50-18-50-42Z" fill="#FFF8EE" opacity="0.95"/>
+  <g fill="#2A0610">
+    <circle cx="101" cy="112" r="6"/>
+    <circle cx="139" cy="112" r="6"/>
+    <path d="M104 140c8 7 24 10 32 10s24-3 32-10" fill="none" stroke="#2A0610" stroke-width="5" stroke-linecap="round"/>
+  </g>
+  <g stroke="#D97706" stroke-width="2" fill="none" opacity="0.9">
+    <path d="M120 40v-12M120 212v12M52 108H40M200 108h12"/>
+    <path d="M70 62l-10-10M170 62l10-10M70 154l-10 10M170 154l10 10"/>
+  </g>
+  <circle cx="120" cy="108" r="6" fill="#D97706"/>
+</svg>

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" role="img" aria-label="Consultation and guidance">
+  <defs>
+    <linearGradient id="g4" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#7A1024"/>
+      <stop offset="100%" stop-color="#3A1020"/>
+    </linearGradient>
+    <radialGradient id="g4glow" cx="50%" cy="40%" r="60%">
+      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.3"/>
+      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="800" height="800" fill="url(#g4)"/>
+  <circle cx="400" cy="360" r="330" fill="url(#g4glow)"/>
+  <g fill="none" stroke="#FFF8EE" stroke-opacity="0.5" stroke-width="2">
+    <circle cx="400" cy="370" r="170"/>
+    <circle cx="400" cy="370" r="220" stroke-dasharray="3 10"/>
+  </g>
+  <g fill="#F59E0B">
+    <circle cx="400" cy="370" r="14"/>
+    <circle cx="280" cy="250" r="7"/><circle cx="520" cy="250" r="7"/>
+    <circle cx="250" cy="470" r="6"/><circle cx="550" cy="470" r="6"/>
+  </g>
+  <g stroke="#FFF8EE" stroke-width="4" stroke-linecap="round" fill="none">
+    <path d="M250 300 Q300 250 350 300"/>
+    <path d="M450 300 Q500 250 550 300"/>
+    <path d="M330 440 Q400 500 470 440"/>
+  </g>
+  <g fill="#FFF8EE" opacity="0.85">
+    <circle cx="160" cy="200" r="3"/><circle cx="650" cy="220" r="3"/>
+    <circle cx="140" cy="620" r="3"/><circle cx="680" cy="600" r="3"/>
+  </g>
+  <text x="60" y="740" font-family="Georgia, serif" font-size="24" fill="#FFF8EE" opacity="0.8">Consultation · Clarity · Follow-through</text>
+</svg>
