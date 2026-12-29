@@ -62,7 +62,7 @@ async function callGroq(messages, env) {
   const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
     method: 'POST',
     headers: { Authorization: `Bearer ${env.GROQ_API_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model: 'openai/gpt-oss-20b', messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...messages], temperature: 0.7, max_tokens: 500 })
+    body: JSON.stringify({ model: 'openai/gpt-oss-20b', messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...messages], temperature: 0.85, max_tokens: 600 })
   });
   if (!res.ok) throw new Error(`groq ${res.status}`);
   const data = await res.json();
@@ -73,7 +73,7 @@ async function callCerebras(messages, env) {
   const res = await fetch('https://api.cerebras.ai/v1/chat/completions', {
     method: 'POST',
     headers: { Authorization: `Bearer ${env.CEREBRAS_API_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model: 'llama3.1-8b', messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...messages], temperature: 0.7, max_tokens: 500 })
+    body: JSON.stringify({ model: 'llama3.1-8b', messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...messages], temperature: 0.85, max_tokens: 600 })
   });
   if (!res.ok) throw new Error(`cerebras ${res.status}`);
   const data = await res.json();
@@ -85,7 +85,7 @@ async function callGemini(messages, env) {
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${env.GEMINI_API_KEY}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ contents, generationConfig: { temperature: 0.7, maxOutputTokens: 600 } })
+    body: JSON.stringify({ contents, generationConfig: { temperature: 0.85, maxOutputTokens: 700 } })
   });
   if (!res.ok) throw new Error(`gemini ${res.status}`);
   const data = await res.json();
@@ -134,3 +134,4 @@ export async function POST(request) {
     provider: 'deterministic'
   });
 }
+
