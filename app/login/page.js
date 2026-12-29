@@ -7,7 +7,7 @@ import { ArrowRight, Eye, EyeOff, KeyRound, Loader2, ShieldCheck } from 'lucide-
 import { useAuth } from '@/lib/auth';
 
 export default function LoginPage() {
-  const { signIn, user, loading, configured } = useAuth();
+  const { signIn, user, profile, loading, configured, refreshProfile } = useAuth();
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -16,8 +16,8 @@ export default function LoginPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (user) router.replace('/dashboard');
-  }, [user, router]);
+    if (user && profile) router.replace(profile.role === 'admin' ? '/admin' : '/dashboard');
+  }, [user, profile, router]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -30,12 +30,14 @@ export default function LoginPage() {
     setError('');
     setBusy(true);
     const result = await signIn(email, password);
-    setBusy(false);
     if (!result.ok) {
+      setBusy(false);
       setError(result.error || 'Unable to sign in. Check your email and password.');
       return;
     }
-    router.replace('/dashboard');
+    const nextProfile = await refreshProfile();
+    setBusy(false);
+    router.replace(nextProfile?.role === 'admin' ? '/admin' : '/dashboard');
   };
 
   return (
