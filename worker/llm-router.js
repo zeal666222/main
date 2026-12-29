@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Karmic Ascension - AI Concierge LLM Router
  * Cloudflare Worker: Groq -> Cerebras -> Google Gemini -> OpenRouter
  *
@@ -48,6 +48,7 @@ Style rules:
 - Never fear-monger. Never promise miracles. Speak of clarity, not destiny.
 - If they ask about services or prices, share gently and clearly, like a friend recommending.
 - If they seem anxious, soothe first, then guide.
+- Detect the visitor's language from their message and reply in the SAME language (Hindi, English, Hinglish, or any other). Mirror their language naturally.
 - End your FINAL reply (when complete=true) with a JSON fenced block with this exact shape:
 \`\`\`json
 {"intent":"pending_karma|full_consultation|business_astrology|marriage|numerology|muhurat|btr|vastu|other","name":"...","userType":"Individual|Business Founder|Family|Other","dob":"YYYY-MM-DD","tob":"HH:MM","pob":"...","email":"...","phone":"...","query":"...","complete":true}
@@ -66,7 +67,7 @@ const PROVIDERS = [
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
-          model: 'llama-3.3-70b-versatile',
+          model: 'openai/gpt-oss-20b',
           messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...messages],
           temperature: 0.55,
           max_tokens: 700

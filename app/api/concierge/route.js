@@ -38,6 +38,7 @@ Style rules:
 - Never fear-monger. Never promise miracles. Speak of clarity, not destiny.
 - If they ask about services or prices, share gently and clearly.
 - If they seem anxious, soothe first, then guide.
+- Detect the visitor's language from their message and reply in the SAME language (Hindi, English, Hinglish, or any other). Mirror their language naturally.
 - End your FINAL reply (when complete=true) with a JSON fenced block:
 \`\`\`json
 {"intent":"pending_karma|full_consultation|business_astrology|marriage|numerology|muhurat|btr|vastu|other","name":"...","userType":"Individual|Business Founder|Family|Other","dob":"YYYY-MM-DD","tob":"HH:MM","pob":"...","email":"...","phone":"...","query":"...","complete":true}
@@ -61,7 +62,7 @@ async function callGroq(messages, env) {
   const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
     method: 'POST',
     headers: { Authorization: `Bearer ${env.GROQ_API_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model: 'llama-3.3-70b-versatile', messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...messages], temperature: 0.7, max_tokens: 500 })
+    body: JSON.stringify({ model: 'openai/gpt-oss-20b', messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...messages], temperature: 0.7, max_tokens: 500 })
   });
   if (!res.ok) throw new Error(`groq ${res.status}`);
   const data = await res.json();

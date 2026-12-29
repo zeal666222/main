@@ -27,9 +27,15 @@ const QUICK_REPLIES = [
 
 export default function ConciergeWidget() {
   const [open, setOpen] = useState(false);
-  const [messages, setMessages] = useState([]);
+  const [messages, setMessages] = useState(() => {
+    if (typeof window === 'undefined') return [];
+    try { return JSON.parse(localStorage.getItem('ka_concierge_msgs') || '[]'); } catch { return []; }
+  });
   const [input, setInput] = useState('');
-  const [draft, setDraft] = useState({ name: '', intent: null, intentLabel: '', userType: 'Individual', dob: '', tob: '', pob: '', email: '', phone: '', query: '' });
+  const [draft, setDraft] = useState(() => {
+    if (typeof window === 'undefined') return { name: '', intent: null, intentLabel: '', userType: 'Individual', dob: '', tob: '', pob: '', email: '', phone: '', query: '' };
+    try { const v = JSON.parse(localStorage.getItem('ka_concierge_draft') || 'null'); return v || { name: '', intent: null, intentLabel: '', userType: 'Individual', dob: '', tob: '', pob: '', email: '', phone: '', query: '' }; } catch { return { name: '', intent: null, intentLabel: '', userType: 'Individual', dob: '', tob: '', pob: '', email: '', phone: '', query: '' }; }
+  });
   const [saving, setSaving] = useState(false);
   const [thinking, setThinking] = useState(false);
   const [error, setError] = useState('');
@@ -51,10 +57,10 @@ export default function ConciergeWidget() {
   }, [messages, open, thinking]);
 
   useEffect(() => {
-    const onKeyDown = (event) => { if (event.key === 'Escape') setOpen(false); };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+    if (typeof window === 'undefined') return;
+    try { localStorage.setItem('ka_concierge_msgs', JSON.stringify(messages)); } catch {}
+    try { localStorage.setItem('ka_concierge_draft', JSON.stringify(draft)); } catch {}
+  }, [messages, draft]);
 
   const append = (role, content) => setMessages((current) => [...current, { role, content }]);
 
