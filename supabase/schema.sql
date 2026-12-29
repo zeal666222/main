@@ -384,7 +384,7 @@ insert into public.site_content (key, label, content_type, value) values
   ('about_bio', 'About biography', 'textarea', 'Neelabh Shivam Ji is a Vedic Astrology Researcher & Practitioner whose study of Vedic Astrology began in 2009 during graduation, deepened under formal Guru-Parampara mentorship in 2019, and earned publication in Lunar Astro Magazine (Vol. 2, 2023). His signature methodology, Karmic Ascension, identifies prarabdha and sanjita karmic blockages without superstition.'),
   ('about_image_url', 'About portrait', 'image', '/images/portrait-neelabh.svg'),
   ('lineage_image_url', 'Lineage / research image', 'image', '/images/gallery-2.svg'),
-  ('concierge_avatar_url', 'Ananya Sharma avatar', 'image', '/images/ananya.svg'),
+  ('concierge_avatar_url', 'Ananya Sharma avatar', 'image', '/images/ananya.png'),
   ('whatsapp_number', 'WhatsApp / phone', 'text', '+91-8736066349'),
   ('contact_email', 'Contact email', 'text', 'karmicascension@neelabhshivam.com'),
   ('admin_email', 'Admin promotion email', 'text', 'neelabh.shivam.ns@gmail.com'),
