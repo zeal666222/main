@@ -14,7 +14,6 @@ import {
 import { useCurrency } from '@/lib/currency';
 import { useSiteData } from '@/lib/site-data';
 import ServiceCard from './ServiceCard';
-import Globe3D from './Globe3D';
 
 const intents = [
   {
@@ -47,26 +46,9 @@ const intents = [
   }
 ];
 
-const reviews = [
-  {
-    quote:
-      'Its a nice and great experience. बिल्कुल सटीक जवाब दिये, जो उपाय बोलें करने को वो भी आसान थे… बहुत-बहुत आभारी हूँ आपकी पंडित जी।',
-    name: 'Rmaa Gadgil',
-    meta: 'Google Review · Full Consultation'
-  },
-  {
-    quote:
-      'Really experienced astrologer and genuine spiritual guide. Thanking him for valuable guidance and calm clarity.',
-    name: 'Mohit Bisht',
-    meta: 'Google Review · Pending Karma'
-  },
-  {
-    quote:
-      'We booked both Kundli matching and Griha Pravesh Muhurat adjusted for UK time. Thorough, logical, and deeply reassuring.',
-    name: 'Priya & Vikram Nair',
-    meta: 'London, UK · Marriage & Muhurat'
-  }
-];
+import { reviews as allReviews, reviewCount } from '@/lib/reviews';
+
+const reviews = allReviews.slice(0, 3);
 
 export default function HomeExperience() {
   const { content, services, gallery } = useSiteData();
@@ -98,8 +80,8 @@ export default function HomeExperience() {
               </Link>
             </div>
             <div className="hero-proof">
-              <span><strong>5.0 ★</strong> 97 verified Google reviews</span>
-              <span><strong>English / Hindi</strong> online sessions</span>
+              <span><strong>5.0 ★</strong> 209 verified client reviews</span>
+              <span><strong>28+ countries</strong> served worldwide</span>
               <span><strong>India &amp; NRI</strong> INR / USD pricing</span>
             </div>
           </div>
@@ -110,7 +92,7 @@ export default function HomeExperience() {
               <div className="portrait-caption">
                 <span>
                   <strong>Neelabh Shivam Ji</strong>
-                  Founder · Software Engineer &amp; Jyotish Researcher
+                  Founder · Guru-Parampara Jyotish Researcher
                 </span>
                 <span className="badge badge-gold">Prayagraj</span>
               </div>
@@ -119,7 +101,7 @@ export default function HomeExperience() {
               <Globe2 size={16} aria-hidden="true" /> Global sessions · UK / USA / UAE / SG
             </div>
             <div className="float-chip two">
-              <Star size={16} aria-hidden="true" fill="currentColor" /> 5.0 rated · 97 reviews
+              <Star size={16} aria-hidden="true" fill="currentColor" /> 5.0 rated · 209 reviews
             </div>
           </div>
         </div>
@@ -198,39 +180,12 @@ export default function HomeExperience() {
         </div>
       </section>
 
-      <section className="globe-section section">
-        <div className="container">
-          <div className="section-header">
-            <span className="eyebrow center">Global Vedic Guidance</span>
-            <h2 className="display">From Prayagraj to the <em>world</em></h2>
-            <p className="lead">
-              Online sessions are calibrated for your longitude and timezone, from Mumbai and Delhi to
-              London, New York, Dubai, Singapore, Toronto and Sydney.
-            </p>
-          </div>
-          <div style={{ marginTop: '2rem' }}>
-            <Globe3D />
-          </div>
-          <div className="center" style={{ marginTop: '1.25rem' }}>
-            <span className="badge">Mumbai</span>
-            <span className="badge">Delhi</span>
-            <span className="badge">Bengaluru</span>
-            <span className="badge">London</span>
-            <span className="badge">New York</span>
-            <span className="badge">Dubai</span>
-            <span className="badge">Singapore</span>
-            <span className="badge">Toronto</span>
-            <span className="badge">Sydney</span>
-          </div>
-        </div>
-      </section>
-
       <section className="section">
         <div className="container">
           <div className="grid grid-2" style={{ alignItems: 'center' }}>
             <div>
               <span className="eyebrow">The Person Behind the Chart</span>
-              <h2 className="display">A software engineer’s <em>discipline</em>, a seeker’s <em>devotion</em></h2>
+              <h2 className="display">Analytical rigour, a seeker's <em>devotion</em></h2>
               <p className="lead">
                 Neelabh Shivam Ji has studied Vedic Astrology since 2009, completed formal
                 Guru-Parampara training in 2019, and published research in Lunar Astro Magazine
@@ -310,12 +265,12 @@ export default function HomeExperience() {
                 <span className="badge badge-green"><Star size={13} aria-hidden="true" fill="currentColor" /> 5.0 Verified</span>
                 <p className="verse-quote" style={{ margin: '1rem 0' }}>“{review.quote}”</p>
                 <strong style={{ color: 'var(--maroon)' }}>{review.name}</strong>
-                <span className="tiny muted">{review.meta}</span>
+                <span className="tiny muted">{review.location} · {review.service}</span>
               </article>
             ))}
           </div>
           <div className="center" style={{ marginTop: '2rem' }}>
-            <Link className="btn btn-secondary" href="/reviews">Read All Reviews</Link>
+            <Link className="btn btn-secondary" href="/reviews">Read All {reviewCount} Reviews</Link>
           </div>
         </div>
       </section>

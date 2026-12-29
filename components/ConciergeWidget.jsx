@@ -236,10 +236,10 @@ export default function ConciergeWidget() {
   };
 
   const startGreeting = () => {
-    append(
-      'bot',
-      "Namaste! I am Ananya Sharma, Senior Consultation Concierge for Karmic Ascension - Vedic Astrology, led by Neelabh Shivam Ji. I can help you choose a reading and capture your requirements for Neelabh Ji's team. May I have your full name?"
-    );
+      append(
+        'bot',
+        "Namaste! I'm Ananya, Neelabh Ji's consultation concierge. I'd love to understand what's on your heart - and help you find the right reading. May I have your full name first?"
+      );
   };
 
   const openWidget = () => {

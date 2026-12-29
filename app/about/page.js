@@ -8,7 +8,7 @@ const timeline = [
   {
     year: '2009',
     title: 'The study begins',
-    text: 'Neelabh begins independent study of Vedic Astrology during graduation, reading Parashari, divisional charts and the classical texts with a software engineer’s analytical discipline.'
+    text: 'Neelabh begins independent study of Vedic Astrology during graduation, reading Parashari, divisional charts and the classical texts with analytical rigour and clarity.'
   },
   {
     year: '2019',
@@ -28,7 +28,7 @@ const timeline = [
 ];
 
 const credentials = [
-  'Software Engineer by profession',
+  'Vedic Astrology Researcher & Practitioner',
   'Vedic Astrology study since 2009',
   'Formal Guru-Parampara training since 2019',
   'Published research, Lunar Astro Magazine Vol. 2 (2023)',
@@ -76,7 +76,7 @@ export default function AboutExperience() {
                 <span className="badge badge-gold">AstroSage Varta</span>
               </div>
             </div>
-            <div className="float-chip one"><Star size={16} aria-hidden="true" fill="currentColor" /> 5.0 ★ (97 reviews)</div>
+            <div className="float-chip one"><Star size={16} aria-hidden="true" fill="currentColor" /> 5.0 ★ (209 reviews)</div>
             <div className="float-chip two"><ImageIcon size={16} aria-hidden="true" /> Gallery &amp; Media</div>
           </div>
         </div>

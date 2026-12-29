@@ -90,7 +90,7 @@ export default function SiteFooter() {
         <div className="footer-bottom">
           <span>
             © {new Date().getFullYear()} Karmic Ascension – Vedic Astrology™. All rights reserved.{' '}
-            Software Engineer &amp; Guru-Parampara Jyotish Researcher (Est. 2009 / Formal Lineage 2019).
+            Guru-Parampara Jyotish Researcher & Vedic Astrology Practitioner (Est. 2009 / Formal Lineage 2019).
           </span>
           <span>
             Interpretive spiritual &amp; strategic guidance. Does not replace licensed medical, legal, financial or professional advice.

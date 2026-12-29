@@ -22,7 +22,8 @@ import {
   Sparkles,
   Star,
   TrendingUp,
-  UserRound
+  UserRound,
+  X
 } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 
@@ -86,27 +87,21 @@ export default function SideMenu() {
   }, [pathname]);
 
   useEffect(() => {
-    const onToggle = () => {
-      if (window.matchMedia('(min-width: 1025px)').matches) {
-        document.body.classList.toggle('sidebar-collapsed');
-      } else {
-        setOpen((current) => !current);
-      }
-    };
-    const onOpen = () => {
-      if (!window.matchMedia('(min-width: 1025px)').matches) setOpen(true);
-    };
+    const onToggle = () => setOpen((current) => !current);
+    const onOpen = () => setOpen(true);
+    const onClose = () => setOpen(false);
     window.addEventListener('ka:toggle-sidebar', onToggle);
     window.addEventListener('ka:open-sidebar', onOpen);
+    window.addEventListener('ka:close-sidebar', onClose);
     return () => {
       window.removeEventListener('ka:toggle-sidebar', onToggle);
       window.removeEventListener('ka:open-sidebar', onOpen);
+      window.removeEventListener('ka:close-sidebar', onClose);
     };
   }, []);
 
   useEffect(() => {
     document.body.classList.toggle('nav-open', open);
-    if (!open) document.body.classList.remove('nav-open');
     window.dispatchEvent(new CustomEvent('ka:sidebar-state', { detail: { open } }));
   }, [open]);
 
@@ -126,6 +121,14 @@ export default function SideMenu() {
         aria-hidden="true"
       />
       <aside id="side-menu" className={`side-rail ${open ? 'open' : ''}`} aria-label="Primary navigation">
+        <button
+          type="button"
+          className="menu-close"
+          onClick={() => setOpen(false)}
+          aria-label="Close navigation menu"
+        >
+          <X size={20} />
+        </button>
         <Link href="/" className="rail-brand" onClick={() => setOpen(false)}>
           <span className="brand-mark" aria-hidden="true">
             <svg viewBox="0 0 64 64" fill="none">

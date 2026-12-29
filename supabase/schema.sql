@@ -379,9 +379,9 @@ on conflict do nothing;
 -- ----------------------------------------------------------------------------
 insert into public.site_content (key, label, content_type, value) values
   ('hero_title', 'Home headline', 'text', 'Decode Your Pending Karma with Analytical Vedic Precision'),
-  ('hero_subtitle', 'Home introduction', 'textarea', 'Rooted in Prayagraj, Neelabh Shivam Ji blends formal Guru-Parampara Jyotish (since 2019), independent research (since 2009), and a Software Engineer''s clarity to deliver fear-free, practical remedies for India and global NRI families.'),
+  ('hero_subtitle', 'Home introduction', 'textarea', 'Rooted in Prayagraj, Neelabh Shivam Ji blends formal Guru-Parampara Jyotish (since 2019), independent research (since 2009), and analytical clarity to deliver fear-free, practical remedies for India and global NRI families.'),
   ('hero_image_url', 'Neelabh Shivam Ji portrait', 'image', '/images/portrait-neelabh.svg'),
-  ('about_bio', 'About biography', 'textarea', 'Neelabh Shivam Ji is a Software Engineer by profession whose study of Vedic Astrology began in 2009 during graduation, deepened under formal Guru-Parampara mentorship in 2019, and earned publication in Lunar Astro Magazine (Vol. 2, 2023). His signature methodology, Karmic Ascension, identifies prarabdha and sanjita karmic blockages without superstition.'),
+  ('about_bio', 'About biography', 'textarea', 'Neelabh Shivam Ji is a Vedic Astrology Researcher & Practitioner whose study of Vedic Astrology began in 2009 during graduation, deepened under formal Guru-Parampara mentorship in 2019, and earned publication in Lunar Astro Magazine (Vol. 2, 2023). His signature methodology, Karmic Ascension, identifies prarabdha and sanjita karmic blockages without superstition.'),
   ('about_image_url', 'About portrait', 'image', '/images/portrait-neelabh.svg'),
   ('lineage_image_url', 'Lineage / research image', 'image', '/images/gallery-2.svg'),
   ('concierge_avatar_url', 'Ananya Sharma avatar', 'image', '/images/ananya.svg'),
