@@ -126,7 +126,23 @@ export default function ConciergeWidget() {
     setError('');
     setThinking(true);
 
-    const nextMessages = [...messages, { role: 'user', content: text }];
+    const nextDraft = { ...draft };
+    // Parse user input for structured data
+    const emailMatch = text.match(/[^\s@]+@[^\s@]+/);
+    if (emailMatch) nextDraft.email = emailMatch[0].toLowerCase();
+    const phoneMatch = text.match(/(?:\+?\d[\d\s()-]{6,}\d)/);
+    if (phoneMatch) nextDraft.phone = phoneMatch[0].replace(/[^\d+]/g, '');
+    const dateMatch = text.match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/);
+    if (dateMatch) {
+      let day = dateMatch[1], month = dateMatch[2], year = dateMatch[3];
+      if (year.length === 2) year = Number(year) > 30 ? '19' + year : '20' + year;
+      nextDraft.dob = `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+    }
+    // If first message and no email/phone/date, treat as name
+    if (messages.length === 0 && !emailMatch && !phoneMatch && !dateMatch) {
+      nextDraft.name = text.slice(0, 80);
+    }
+    setDraft(nextDraft);
     const apiMessages = nextMessages.map((m) => ({ role: m.role === 'bot' ? 'assistant' : m.role, content: m.content }));
 
     try {
@@ -139,23 +155,30 @@ export default function ConciergeWidget() {
 
       if (data.extracted) {
         const e = data.extracted;
-        setDraft((current) => ({
-          name: e.name || current.name,
-          intent: e.intent || current.intent,
-          intentLabel: e.intent ? (SERVICE_MAP[e.intent] || e.intent) : current.intentLabel,
-          userType: e.userType || current.userType,
-          dob: e.dob || current.dob,
-          tob: e.tob || current.tob,
-          pob: e.pob || current.pob,
-          email: e.email || current.email,
-          phone: e.phone || current.phone,
-          query: e.query || current.query
-        }));
+        setDraft((current) => {
+          const next = {
+            name: e.name || current.name,
+            intent: e.intent || current.intent,
+            intentLabel: e.intent ? (SERVICE_MAP[e.intent] || e.intent) : current.intentLabel,
+            userType: e.userType || current.userType,
+            dob: e.dob || current.dob,
+            tob: e.tob || current.tob,
+            pob: e.pob || current.pob,
+            email: e.email || current.email,
+            phone: e.phone || current.phone,
+            query: e.query || current.query
+          };
+          return next;
+        });
+      }
 
-        if (e.complete && !finished) {
-          const transcript = nextMessages.map((m) => `${m.role === 'user' ? 'Visitor' : 'Ananya'}: ${m.content}`).join('\n\n') + `\n\nAnanya: ${reply}`;
-          await saveLead(transcript);
-        }
+      // Fallback: save lead if we have enough info
+      if (!finished && nextDraft.name && (nextDraft.email || nextDraft.phone) && nextDraft.dob) {
+        const transcript = [...messages, { role: 'user', content: text }].map((m) => `${m.role === 'user' ? 'Visitor' : 'Ananya'}: ${m.content}`).join('\n\n') + `\n\nAnanya: ${reply}`;
+        await saveLead(transcript);
+      } else if (data.extracted?.complete && !finished) {
+        const transcript = [...messages, { role: 'user', content: text }].map((m) => `${m.role === 'user' ? 'Visitor' : 'Ananya'}: ${m.content}`).join('\n\n') + `\n\nAnanya: ${reply}`;
+        await saveLead(transcript);
       }
     } catch (err) {
       setError(err.message || 'Ananya is unavailable. Please try again or message on WhatsApp.');

@@ -42,7 +42,7 @@ export async function POST(request) {
   const tob = clean(body.tob, 20) || null;
   const pob = clean(body.pob, 180) || null;
 
-  if (!fullName || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  if (!fullName || !email || !/^[^\s@]+@[^\s@]+$/.test(email)) {
     return NextResponse.json({ ok: false, error: 'A full name and a valid email address are required.' }, { status: 400 });
   }
   if (dob && Number.isNaN(Date.parse(dob))) {
