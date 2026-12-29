@@ -27,15 +27,20 @@ const QUICK_REPLIES = [
 
 export default function ConciergeWidget() {
   const [open, setOpen] = useState(false);
-  const [messages, setMessages] = useState(() => {
-    if (typeof window === 'undefined') return [];
-    try { return JSON.parse(localStorage.getItem('ka_concierge_msgs') || '[]'); } catch { return []; }
-  });
+  const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
-  const [draft, setDraft] = useState(() => {
-    if (typeof window === 'undefined') return { name: '', intent: null, intentLabel: '', userType: 'Individual', dob: '', tob: '', pob: '', email: '', phone: '', query: '' };
-    try { const v = JSON.parse(localStorage.getItem('ka_concierge_draft') || 'null'); return v || { name: '', intent: null, intentLabel: '', userType: 'Individual', dob: '', tob: '', pob: '', email: '', phone: '', query: '' }; } catch { return { name: '', intent: null, intentLabel: '', userType: 'Individual', dob: '', tob: '', pob: '', email: '', phone: '', query: '' }; }
-  });
+  const [draft, setDraft] = useState({ name: '', intent: null, intentLabel: '', userType: 'Individual', dob: '', tob: '', pob: '', email: '', phone: '', query: '' });
+
+  useEffect(() => {
+    try {
+      const msgs = JSON.parse(localStorage.getItem('ka_concierge_msgs') || '[]');
+      if (Array.isArray(msgs) && msgs.length) setMessages(msgs);
+    } catch {}
+    try {
+      const d = JSON.parse(localStorage.getItem('ka_concierge_draft') || 'null');
+      if (d) setDraft(d);
+    } catch {}
+  }, []);
   const [saving, setSaving] = useState(false);
   const [thinking, setThinking] = useState(false);
   const [error, setError] = useState('');
@@ -143,6 +148,7 @@ export default function ConciergeWidget() {
       nextDraft.name = text.slice(0, 80);
     }
     setDraft(nextDraft);
+    const nextMessages = [...messages, { role: 'user', content: text }];
     const apiMessages = nextMessages.map((m) => ({ role: m.role === 'bot' ? 'assistant' : m.role, content: m.content }));
 
     try {
