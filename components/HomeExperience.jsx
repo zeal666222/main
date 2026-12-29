@@ -11,8 +11,9 @@ import {
   Sparkles,
   Star
 } from 'lucide-react';
-import { useCurrency } from '@/lib/currency';
 import { useSiteData } from '@/lib/site-data';
+import { useCurrency } from '@/lib/currency';
+import ReviewsSlideshow from '@/components/ReviewsSlideshow';
 import ServiceCard from './ServiceCard';
 
 const intents = [
@@ -274,6 +275,8 @@ export default function HomeExperience() {
           </div>
         </div>
       </section>
+
+      <ReviewsSlideshow />
 
       <section className="section section-cream">
         <div className="container center">

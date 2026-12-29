@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { ArrowRight, CheckCircle2, Mail, MapPin, Phone, Sparkles, Star } from 'lucide-react';
 import { reviews as seedReviews, reviewCount } from '@/lib/reviews';
+import ReviewsSlideshow from '@/components/ReviewsSlideshow';
 
 export default function ReviewsPage() {
   const [items, setItems] = useState(seedReviews);
@@ -122,6 +123,7 @@ export default function ReviewsPage() {
           </div>
         </div>
       </section>
+      <ReviewsSlideshow />
 
       <section className="section section-cream">
         <div className="container">

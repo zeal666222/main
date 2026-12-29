@@ -6,6 +6,7 @@ import { SiteDataProvider } from '@/lib/site-data';
 import SiteHeader from '@/components/SiteHeader';
 import SideMenu from '@/components/SideMenu';
 import SiteFooter from '@/components/SiteFooter';
+import GlobalLoader from '@/components/GlobalLoader';
 import ConciergeWidget from '@/components/ConciergeWidget';
 import { pageMeta } from '@/lib/data';
 
@@ -89,6 +90,7 @@ export default function RootLayout({ children }) {
               </div>
               <SiteFooter />
               <ConciergeWidget />
+              <GlobalLoader />
             </SiteDataProvider>
           </AuthProvider>
         </CurrencyProvider>
