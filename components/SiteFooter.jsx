@@ -8,14 +8,9 @@ export default function SiteFooter() {
         <div className="footer-grid">
           <div>
             <div className="brand" style={{ marginBottom: '1rem' }}>
-              <span className="brand-mark" aria-hidden="true">
-                <svg viewBox="0 0 64 64" fill="none">
-                  <circle cx="32" cy="32" r="27" stroke="currentColor" strokeWidth="1.6" />
-                  <circle cx="32" cy="32" r="19" stroke="currentColor" strokeOpacity="0.55" strokeDasharray="3 4" />
-                  <path d="M32 7l13 25-13 25-13-25L32 7z" stroke="currentColor" strokeWidth="1.4" />
-                  <circle cx="32" cy="32" r="4.5" fill="currentColor" />
-                </svg>
-              </span>
+            <span className="brand-mark" aria-hidden="true">
+              <img src="/images/logo.webp" alt="" width={40} height={40} style={{ borderRadius: '8px' }} />
+            </span>
               <span className="brand-text">
                 <span className="brand-name" style={{ color: '#fff8ee' }}>Karmic Ascension</span>
                 <span className="brand-sub">Vedic Astrology™ · Neelabh Shivam Ji</span>
