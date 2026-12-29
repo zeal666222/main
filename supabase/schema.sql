@@ -209,10 +209,13 @@ for each row execute function public.guard_profile_role();
 -- ----------------------------------------------------------------------------
 
 -- profiles
+drop policy if exists "profiles_select_own_or_admin" on public.profiles;
 create policy "profiles_select_own_or_admin"
 on public.profiles for select
 to anon, authenticated
 using (auth.uid() = id or public.is_admin());
+
+drop policy if exists "profiles_update_own" on public.profiles;
 
 create policy "profiles_update_own"
 on public.profiles for update
@@ -221,15 +224,20 @@ using (auth.uid() = id)
 with check (auth.uid() = id);
 
 -- site_content (public read, admin write)
+drop policy if exists "site_content_select_public" on public.site_content;
 create policy "site_content_select_public"
 on public.site_content for select
 to anon, authenticated
 using (true);
 
+drop policy if exists "site_content_admin_insert" on public.site_content;
+
 create policy "site_content_admin_insert"
 on public.site_content for insert
 to authenticated
 with check (public.is_admin());
+
+drop policy if exists "site_content_admin_update" on public.site_content;
 
 create policy "site_content_admin_update"
 on public.site_content for update
@@ -237,21 +245,28 @@ to authenticated
 using (public.is_admin())
 with check (public.is_admin());
 
+drop policy if exists "site_content_admin_delete" on public.site_content;
+
 create policy "site_content_admin_delete"
 on public.site_content for delete
 to authenticated
 using (public.is_admin());
 
 -- services (public read active, admin write)
+drop policy if exists "services_select_active" on public.services;
 create policy "services_select_active"
 on public.services for select
 to anon, authenticated
 using (is_active = true or public.is_admin());
 
+drop policy if exists "services_admin_insert" on public.services;
+
 create policy "services_admin_insert"
 on public.services for insert
 to authenticated
 with check (public.is_admin());
+
+drop policy if exists "services_admin_update" on public.services;
 
 create policy "services_admin_update"
 on public.services for update
@@ -259,16 +274,21 @@ to authenticated
 using (public.is_admin())
 with check (public.is_admin());
 
+drop policy if exists "services_admin_delete" on public.services;
+
 create policy "services_admin_delete"
 on public.services for delete
 to authenticated
 using (public.is_admin());
 
 -- leads (own or admin; anonymous intake allowed with no user_id)
+drop policy if exists "leads_select_own_or_admin" on public.leads;
 create policy "leads_select_own_or_admin"
 on public.leads for select
 to anon, authenticated
 using (auth.uid() = user_id or public.is_admin());
+
+drop policy if exists "leads_insert_anonymous_or_owner" on public.leads;
 
 create policy "leads_insert_anonymous_or_owner"
 on public.leads for insert
@@ -278,11 +298,15 @@ with check (
   or (auth.uid() is not null and user_id = auth.uid())
 );
 
+drop policy if exists "leads_admin_update" on public.leads;
+
 create policy "leads_admin_update"
 on public.leads for update
 to authenticated
 using (public.is_admin())
 with check (public.is_admin());
+
+drop policy if exists "leads_admin_delete" on public.leads;
 
 create policy "leads_admin_delete"
 on public.leads for delete
@@ -290,10 +314,13 @@ to authenticated
 using (public.is_admin());
 
 -- user_activities (own or admin; anonymous AI concierge allowed)
+drop policy if exists "activities_select_own_or_admin" on public.user_activities;
 create policy "activities_select_own_or_admin"
 on public.user_activities for select
 to anon, authenticated
 using (auth.uid() = user_id or public.is_admin());
+
+drop policy if exists "activities_insert_anonymous_or_owner" on public.user_activities;
 
 create policy "activities_insert_anonymous_or_owner"
 on public.user_activities for insert
@@ -303,11 +330,15 @@ with check (
   or (auth.uid() is not null and user_id = auth.uid())
 );
 
+drop policy if exists "activities_admin_update" on public.user_activities;
+
 create policy "activities_admin_update"
 on public.user_activities for update
 to authenticated
 using (public.is_admin())
 with check (public.is_admin());
+
+drop policy if exists "activities_admin_delete" on public.user_activities;
 
 create policy "activities_admin_delete"
 on public.user_activities for delete
