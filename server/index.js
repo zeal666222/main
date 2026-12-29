@@ -122,7 +122,7 @@ app.post('/api/concierge', async (req, res) => {
   // Deterministic fallback when no worker is deployed.
   const last = messages?.[messages.length - 1]?.content || '';
   return res.json({
-    reply: `Thank you. Please confirm your full name, the consultation area (karma, business, marriage, numerology or muhurat), and your date, time and place of birth.`,
+    reply: `Namaste. I am Ananya, Neelabh Ji's personal concierge. I'm right here with you. May I have your full name, and tell me gently what you are seeking clarity on?`,
     extracted: { complete: false, query: clean(last, 2000) },
     provider: 'deterministic'
   });
