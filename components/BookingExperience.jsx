@@ -13,6 +13,7 @@ import {
 import { useAuth } from '@/lib/auth';
 import { useCurrency, Price } from '@/lib/currency';
 import { useSiteData } from '@/lib/site-data';
+import { getServiceImage } from '@/lib/service-images';
 import { whatsappUrl } from '@/lib/utils';
 
 const slots = [
@@ -27,7 +28,7 @@ const userTypes = ['Individual', 'Business Founder', 'Family', 'Other'];
 
 export default function BookingExperience() {
   const { user, profile, configured } = useAuth();
-  const { services } = useSiteData();
+  const { services, serviceImages } = useSiteData();
   const { money } = useCurrency();
   const [form, setForm] = useState({
     service: '',
@@ -73,6 +74,10 @@ export default function BookingExperience() {
   }, [user, profile]);
 
   const selectedService = services.find((service) => service.title === form.service) || services[0];
+  const selectedImage =
+    serviceImages?.[selectedService?.id] ||
+    selectedService?.image ||
+    getServiceImage(selectedService?.id, selectedService?.pageSlug);
 
   const update = (field) => (event) => {
     const value = field === 'consent' ? event.target.checked : event.target.value;
@@ -197,6 +202,21 @@ export default function BookingExperience() {
                       </option>
                     ))}
                   </select>
+                  {selectedImage?.src ? (
+                    <div className="service-hero-media" style={{ marginTop: '0.9rem', maxWidth: '360px' }}>
+                      <picture>
+                        <source srcSet={selectedImage.src} type="image/webp" />
+                        <img
+                          src={selectedImage.src}
+                          alt={selectedImage.alt || selectedService?.title || 'Selected consultation service'}
+                          loading="lazy"
+                          decoding="async"
+                          width="1200"
+                          height="900"
+                        />
+                      </picture>
+                    </div>
+                  ) : null}
                 </div>
                 <div className="field">
                   <label htmlFor="bk-name">Full Name *</label>

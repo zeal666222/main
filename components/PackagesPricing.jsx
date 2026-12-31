@@ -4,21 +4,40 @@ import Link from 'next/link';
 import { ArrowRight, CalendarClock, Check, Sparkles } from 'lucide-react';
 import { Price, useCurrency } from '@/lib/currency';
 import { useSiteData } from '@/lib/site-data';
+import { getServiceImage } from '@/lib/service-images';
 
 export default function PackagesPricing() {
-  const { services } = useSiteData();
+  const { services, serviceImages } = useSiteData();
   const active = (services || []).filter((service) => service.isActive !== false);
   const individual = active.filter((service) => service.category === 'individual');
   const business = active.filter((service) => service.category === 'business');
   const { currency, setCurrency } = useCurrency();
 
   const cards = (items) =>
-    items.map((service, index) => (
+    items.map((service, index) => {
+      const image = serviceImages?.[service.id] || service.image || getServiceImage(service.id, service.pageSlug);
+      return (
       <article className="service-card" key={service.id || service.title} style={{ display: 'flex', flexDirection: 'column' }}>
         {service.isFeatured && <span className="badge badge-gold">Most Requested</span>}
-        <span className="service-icon" style={{ marginTop: service.isFeatured ? '0.9rem' : 0 }}>
-          <Sparkles size={20} aria-hidden="true" />
-        </span>
+        {image?.src ? (
+          <div className="service-card-media" style={{ marginTop: service.isFeatured ? '0.7rem' : 0 }}>
+            <picture>
+              <source srcSet={image.src} type="image/webp" />
+              <img
+                src={image.src}
+                alt={image.alt || service.title}
+                loading="lazy"
+                decoding="async"
+                width="1200"
+                height="900"
+              />
+            </picture>
+          </div>
+        ) : (
+          <span className="service-icon" style={{ marginTop: service.isFeatured ? '0.9rem' : 0 }}>
+            <Sparkles size={20} aria-hidden="true" />
+          </span>
+        )}
         <h3 style={{ marginTop: '0.9rem' }}>{service.title}</h3>
         <p className="small muted" style={{ flex: 1 }}>{service.shortDesc}</p>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.6rem', marginTop: '1rem' }}>
@@ -35,7 +54,8 @@ export default function PackagesPricing() {
           Book This Service <ArrowRight size={17} aria-hidden="true" />
         </Link>
       </article>
-    ));
+      );
+    });
 
   return (
     <>

@@ -82,15 +82,6 @@ export default function GalleryExperience() {
             </div>
           )}
 
-          <div className="panel" style={{ marginTop: '2rem', padding: '1.4rem', display: 'flex', gap: '1rem', alignItems: 'center', flexWrap: 'wrap' }}>
-            <ImageIcon size={28} color="var(--gold)" aria-hidden="true" />
-            <p style={{ margin: 0, flex: 1, minWidth: '240px' }}>
-              <strong style={{ color: 'var(--maroon)' }}>Admin note:</strong> images are stored in the
-              Supabase <code>site-media</code> bucket and listed through the <code>gallery</code> site content
-              JSON. Add or replace photos from the Admin CMS.
-            </p>
-            <Link className="btn btn-secondary btn-sm" href="/admin">Open Photo CMS</Link>
-          </div>
         </div>
       </section>
 
