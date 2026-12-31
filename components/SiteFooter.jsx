@@ -1,7 +1,22 @@
+'use client';
+
 import Link from 'next/link';
 import { Camera, Play, Globe, Phone, Mail, MapPin } from 'lucide-react';
+import { useSiteData } from '@/lib/site-data';
 
 export default function SiteFooter() {
+  const { content } = useSiteData();
+  const brandName = content.brand_name || 'Karmic Ascension';
+  const brandTagline = content.brand_tagline || 'Vedic Astrology™ · Astro Neelabh Shivam Ji';
+  const logoUrl = content.logo_url || '/images/logo.webp';
+  const whatsappNumber = content.whatsapp_number || '+91-8736066349';
+  const whatsappDigits = whatsappNumber.replace(/\D/g, '');
+  const contactEmail = content.contact_email || 'karmicascension@neelabhshivam.com';
+  const instagramUrl = content.instagram_url || 'https://instagram.com/karmic_ascension_vedic_astro';
+  const youtubeUrl = content.youtube_url || 'https://youtube.com/@karmicascension';
+  const facebookUrl = content.facebook_url || 'https://facebook.com/karmicascension';
+  const astrosageUrl = content.astrosage_url || 'https://varta.astrosage.com/astrologer/neelabhastro3454';
+
   return (
     <footer className="site-footer">
       <div className="container-wide">
@@ -9,11 +24,11 @@ export default function SiteFooter() {
           <div>
             <div className="brand" style={{ marginBottom: '1rem' }}>
             <span className="brand-mark" aria-hidden="true">
-              <img src="/images/logo.webp" alt="" width={40} height={40} loading="lazy" decoding="async" style={{ borderRadius: '8px' }} />
+              <img src={logoUrl} alt="" width={40} height={40} loading="lazy" decoding="async" style={{ borderRadius: '8px' }} />
             </span>
               <span className="brand-text">
-                <span className="brand-name" style={{ color: '#fff8ee' }}>Karmic Ascension</span>
-                <span className="brand-sub">Vedic Astrology™ · Astro Neelabh Shivam Ji</span>
+                <span className="brand-name" style={{ color: '#fff8ee' }}>{brandName}</span>
+                <span className="brand-sub">{brandTagline}</span>
               </span>
             </div>
             <p className="deva" style={{ fontFamily: 'var(--font-deva)', fontSize: '0.95rem', color: '#f0ddcf' }}>
@@ -24,13 +39,13 @@ export default function SiteFooter() {
               Fear-free, practical Jyotish for individuals, families and founders across India and the global diaspora.
             </p>
             <div style={{ display: 'flex', gap: '0.6rem', marginTop: '1rem' }}>
-              <a href="https://instagram.com/karmic_ascension_vedic_astro" target="_blank" rel="noreferrer" aria-label="Instagram" style={{ border: '1px solid rgba(245,158,11,.4)', borderRadius: '10px', padding: '0.55rem' }}>
+              <a href={instagramUrl} target="_blank" rel="noreferrer" aria-label="Instagram" style={{ border: '1px solid rgba(245,158,11,.4)', borderRadius: '10px', padding: '0.55rem' }}>
                 <Camera size={18} />
               </a>
-              <a href="https://youtube.com/@karmicascension" target="_blank" rel="noreferrer" aria-label="YouTube" style={{ border: '1px solid rgba(245,158,11,.4)', borderRadius: '10px', padding: '0.55rem' }}>
+              <a href={youtubeUrl} target="_blank" rel="noreferrer" aria-label="YouTube" style={{ border: '1px solid rgba(245,158,11,.4)', borderRadius: '10px', padding: '0.55rem' }}>
                 <Play size={18} />
               </a>
-              <a href="https://facebook.com/karmicascension" target="_blank" rel="noreferrer" aria-label="Facebook" style={{ border: '1px solid rgba(245,158,11,.4)', borderRadius: '10px', padding: '0.55rem' }}>
+              <a href={facebookUrl} target="_blank" rel="noreferrer" aria-label="Facebook" style={{ border: '1px solid rgba(245,158,11,.4)', borderRadius: '10px', padding: '0.55rem' }}>
                 <Globe size={18} />
               </a>
             </div>
@@ -66,12 +81,12 @@ export default function SiteFooter() {
             <ul>
               <li><Link href="/book-consultation">Book a Consultation</Link></li>
               <li><Link href="/dashboard">Client Portal</Link></li>
-              <li><a href="https://wa.me/918736066349" target="_blank" rel="noreferrer"><Phone size={14} style={{ verticalAlign: '-2px', marginRight: '0.35rem' }} />WhatsApp: +91-8736066349</a></li>
-              <li><a href="mailto:karmicascension@neelabhshivam.com"><Mail size={14} style={{ verticalAlign: '-2px', marginRight: '0.35rem' }} />karmicascension@neelabhshivam.com</a></li>
+              <li><a href={`https://wa.me/${whatsappDigits}`} target="_blank" rel="noreferrer"><Phone size={14} style={{ verticalAlign: '-2px', marginRight: '0.35rem' }} />WhatsApp: {whatsappNumber}</a></li>
+              <li><a href={`mailto:${contactEmail}`}><Mail size={14} style={{ verticalAlign: '-2px', marginRight: '0.35rem' }} />{contactEmail}</a></li>
               <li><MapPin size={14} style={{ verticalAlign: '-2px', marginRight: '0.35rem' }} />Prayagraj, Uttar Pradesh, India</li>
               <li style={{ marginTop: '0.8rem' }}>
                 <a
-                  href="https://varta.astrosage.com/astrologer/neelabhastro3454"
+                  href={astrosageUrl}
                   target="_blank"
                   rel="noreferrer"
                   className="btn btn-gold btn-sm"

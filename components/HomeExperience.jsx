@@ -49,6 +49,14 @@ const intents = [
 
 const GOOGLE_REVIEW_COUNT = 97;
 
+function renderEmphasis(text) {
+  const parts = String(text || '').split(/(<em>[\s\S]*?<\/em>)/gi);
+  return parts.map((part, index) => {
+    const match = part.match(/^<em>([\s\S]*)<\/em>$/i);
+    return match ? <em key={index}>{match[1]}</em> : part;
+  });
+}
+
 export default function HomeExperience() {
   const { content, services, gallery, serviceImages } = useSiteData();
   const { money } = useCurrency();
@@ -67,7 +75,7 @@ export default function HomeExperience() {
               <Sparkles size={14} aria-hidden="true" /> Prayagraj · Since 2009 · Formal Lineage 2019
             </span>
             <h1 className="display">
-              {content.hero_title || 'Decode Your Pending Karma with <em>Analytical Vedic Precision</em>'}
+              {renderEmphasis(content.hero_title || 'Decode Your Pending Karma with <em>Analytical Vedic Precision</em>')}
             </h1>
             <p className="lead">{content.hero_subtitle}</p>
             <div className="hero-actions">

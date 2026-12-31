@@ -17,8 +17,9 @@ import { getServicePageImage } from '@/lib/service-images';
 import ServiceCard from './ServiceCard';
 import { whatsappUrl } from '@/lib/utils';
 
-export default function ServicePageExperience({ page, slug }) {
-  const { services, serviceImages } = useSiteData();
+export default function ServicePageExperience({ page: pageDefaults, slug }) {
+  const { services, serviceImages, servicePageContent } = useSiteData();
+  const page = { ...pageDefaults, ...(servicePageContent?.[slug] || {}) };
   const { money } = useCurrency();
 
   const priceService =
@@ -47,7 +48,12 @@ export default function ServicePageExperience({ page, slug }) {
               <Sparkles size={14} aria-hidden="true" /> {page.eyebrow}
             </span>
             <h1 className="display">
-              {page.title.includes('&') ? page.title.replace('&', ' <em>&</em> ') : page.title}
+              {String(page.title || '').split('&').map((part, index, parts) => (
+                <span key={`${part}-${index}`}>
+                  {part}
+                  {index < parts.length - 1 ? <em>&amp;</em> : null}
+                </span>
+              ))}
             </h1>
             <p className="lead">{page.intro}</p>
             <div className="hero-actions">
@@ -64,7 +70,7 @@ export default function ServicePageExperience({ page, slug }) {
           </div>
 
           <div className="hero-art">
-            <div className="service-hero-media" style={{ width: '100%', maxWidth: '430px', justifySelf: 'end' }}>
+            <div className="service-hero-media" style={{ width: '100%', maxWidth: '460px', justifySelf: 'end' }}>
               <picture>
                 <source srcSet={heroImage.src} type="image/webp" />
                 <img

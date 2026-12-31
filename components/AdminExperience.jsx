@@ -30,6 +30,8 @@ import { getSupabase } from '@/lib/supabase/client';
 import { formatDate, statusTone } from '@/lib/utils';
 import { computeAnalytics } from '@/lib/analytics';
 import AnalyticsDashboard from '@/components/AdminAnalytics';
+import { servicePages } from '@/lib/data';
+import { serviceImages as defaultServiceImages, servicePageImages as defaultServicePageImages } from '@/lib/service-images';
 
 const tabs = [
   { id: 'analytics', label: 'Analytics' },
@@ -74,6 +76,9 @@ const serviceCategories = ['individual', 'business'];
 const disciplines = ['astrology', 'numerology', 'both', 'vastu'];
 
 const emptyContent = {
+  brand_name: 'Karmic Ascension',
+  brand_tagline: 'Vedic Astrology™ · Astro Neelabh Shivam Ji',
+  logo_url: '/images/logo.webp',
   hero_title: '',
   hero_subtitle: '',
   hero_image_url: '/images/hero-neelabh.webp',
@@ -89,8 +94,44 @@ const emptyContent = {
   youtube_url: 'https://youtube.com/@karmicascension',
   facebook_url: 'https://facebook.com/karmicascension',
   astrosage_url: 'https://varta.astrosage.com/astrologer/neelabhastro3454',
-  gallery: '[]'
+  gallery: '[]',
+  service_images: '{}',
+  service_page_content: '{}'
 };
+
+function ContentImageCard({ title, hint, value, aspect = '4 / 5', folder, onUpload, onChange, onError }) {
+  const [busy, setBusy] = useState(false);
+  const handleFile = async (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setBusy(true);
+    try {
+      const url = await onUpload(file, folder);
+      onChange(url);
+    } catch (err) {
+      onError(err.message || 'Image upload failed.');
+    } finally {
+      setBusy(false);
+      event.target.value = '';
+    }
+  };
+  return (
+    <div className="panel" style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+      <div>
+        <strong style={{ display: 'block', color: 'var(--maroon)', fontFamily: 'var(--font-display)', fontSize: '1.05rem' }}>{title}</strong>
+        {hint ? <span className="tiny muted">{hint}</span> : null}
+      </div>
+      <div style={{ width: '100%', aspectRatio: aspect, borderRadius: '10px', overflow: 'hidden', background: 'var(--gold-pale)', border: '1px solid var(--line)' }}>
+        {value ? <img src={value} alt={title} loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : null}
+      </div>
+      <label className="btn btn-secondary btn-sm" style={{ cursor: 'pointer', justifyContent: 'center' }}>
+        <Upload size={15} aria-hidden="true" /> {busy ? 'Uploading…' : 'Upload New Image'}
+        <input type="file" accept="image/*" hidden onChange={handleFile} />
+      </label>
+      <input className="input" style={{ fontSize: '0.8rem' }} value={value || ''} onChange={(event) => onChange(event.target.value)} placeholder="Or paste image URL" aria-label={`${title} image URL`} />
+    </div>
+  );
+}
 
 const CSV_HEADERS = ['ID', 'Created At', 'Name', 'Email', 'Phone', 'DOB', 'TOB', 'POB', 'User Type', 'Service', 'Source', 'Status', 'Query', 'Notes'];
 
@@ -140,6 +181,10 @@ export default function AdminExperience() {
   });
   const [securityForm, setSecurityForm] = useState({ password: '', confirm: '', show: false });
   const [securityBusy, setSecurityBusy] = useState(false);
+  const [cmsSection, setCmsSection] = useState('text');
+  const [serviceImageMap, setServiceImageMap] = useState(defaultServiceImages);
+  const [pageContent, setPageContent] = useState({});
+  const [selectedServicePage, setSelectedServicePage] = useState('full-consultation');
 
   const passwordChecks = [
     { label: 'At least 8 characters', ok: securityForm.password.length >= 8 },
@@ -219,6 +264,17 @@ export default function AdminExperience() {
       } catch {
         setGallery([]);
       }
+      try {
+        const savedServiceImages = JSON.parse(contentMap.service_images || '{}');
+        setServiceImageMap({ ...defaultServicePageImages, ...defaultServiceImages, ...(savedServiceImages || {}) });
+      } catch {
+        setServiceImageMap({ ...defaultServicePageImages, ...defaultServiceImages });
+      }
+      try {
+        setPageContent(JSON.parse(contentMap.service_page_content || '{}') || {});
+      } catch {
+        setPageContent({});
+      }
       if (servicesResult.error) setError(servicesResult.error.message);
       else setServices(servicesResult.data || []);
       if (!postsResult.error) setPosts(postsResult.data || []);
@@ -283,6 +339,22 @@ export default function AdminExperience() {
     [leads, activities, services, range]
   );
 
+  const editableServiceSlugs = useMemo(
+    () => Object.keys(servicePages).filter((slug) => servicePages[slug]?.title),
+    []
+  );
+
+  const serviceImageEntries = useMemo(() => {
+    const labels = {};
+    services.forEach((service) => { labels[service.id] = service.title; });
+    return Object.keys(serviceImageMap).map((key) => ({
+      key,
+      label: labels[key] || servicePages[key]?.title || key.replace(/-/g, ' '),
+      src: serviceImageMap[key]?.src || '',
+      alt: serviceImageMap[key]?.alt || ''
+    }));
+  }, [serviceImageMap, services]);
+
   const visibleActivities = useMemo(() => {
     const feed = activities.slice(0, 300);
     if (activityFilter === 'all') return feed;
@@ -323,15 +395,18 @@ export default function AdminExperience() {
       setSaving(false);
       return;
     }
+    const jsonKeys = ['gallery', 'service_images', 'service_page_content'];
     const rows = Object.entries(content)
-      .filter(([key]) => key !== 'gallery')
+      .filter(([key]) => !jsonKeys.includes(key))
       .map(([key, value]) => ({
         key,
         label: key.replace(/_/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase()),
-        content_type: key === 'hero_image_url' || key.endsWith('_image_url') || key.endsWith('_url') ? 'text' : 'text',
+        content_type: ['hero_image_url', 'about_image_url', 'lineage_image_url', 'logo_url', 'concierge_avatar_url'].includes(key) ? 'image' : 'text',
         value: String(value ?? '')
       }));
     rows.push({ key: 'gallery', label: 'Gallery', content_type: 'json', value: JSON.stringify(gallery) });
+    rows.push({ key: 'service_images', label: 'Service Images', content_type: 'json', value: JSON.stringify(serviceImageMap) });
+    rows.push({ key: 'service_page_content', label: 'Service Page Text', content_type: 'json', value: JSON.stringify(pageContent) });
 
     const { error: upsertError } = await supabase.from('site_content').upsert(rows, { onConflict: 'key' });
     if (upsertError) {
@@ -362,6 +437,10 @@ export default function AdminExperience() {
     } finally {
       setSaving(false);
     }
+  };
+
+  const updateGalleryItem = (index, patch) => {
+    setGallery((current) => current.map((item, itemIndex) => (itemIndex === index ? { ...item, ...patch } : item)));
   };
 
   const removeGalleryImage = (id) => {
@@ -742,131 +821,422 @@ export default function AdminExperience() {
             {tab === 'content' && (
               <>
                 <div className="kpi-grid">
-                  <div className="kpi-card"><span className="label">Content Keys</span><span className="value">{Object.keys(content).length}</span><span className="tiny muted">Editable CMS fields</span></div>
-                  <div className="kpi-card"><span className="label">Gallery Images</span><span className="value">{gallery.length}</span><span className="tiny muted">Supabase site-media</span></div>
-                  <div className="kpi-card"><span className="label">Services</span><span className="value">{services.length}</span><span className="tiny muted">Active/inactive</span></div>
+                  <div className="kpi-card"><span className="label">Gallery Images</span><span className="value">{gallery.length}</span><span className="tiny muted">Public gallery photos</span></div>
+                  <div className="kpi-card"><span className="label">Service Images</span><span className="value">{serviceImageEntries.filter((entry) => entry.src).length}</span><span className="tiny muted">WebP visuals</span></div>
+                  <div className="kpi-card"><span className="label">Service Pages</span><span className="value">{editableServiceSlugs.length}</span><span className="tiny muted">Editable page text</span></div>
+                  <div className="kpi-card"><span className="label">Content Fields</span><span className="value">{Object.keys(content).length}</span><span className="tiny muted">Live CMS keys</span></div>
                 </div>
 
-                <div className="panel" style={{ padding: 'clamp(1.2rem, 2vw, 1.8rem)' }}>
+                <div className="panel" style={{ padding: 'clamp(1rem, 2vw, 1.5rem)', position: 'sticky', top: '96px', zIndex: 5 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap', alignItems: 'center' }}>
                     <div>
-                      <h2 style={{ fontSize: 'clamp(1.4rem, 1.2rem + 1vw, 1.9rem)' }}>Site Content &amp; Photo CMS</h2>
-                      <p className="small muted" style={{ margin: '0.3rem 0 0' }}>Edit copy, contact details and images. Images upload to the public <code>site-media</code> bucket.</p>
+                      <h2 style={{ fontSize: 'clamp(1.4rem, 1.2rem + 1vw, 1.9rem)', margin: 0 }}>Website Manager</h2>
+                      <p className="small muted" style={{ margin: '0.3rem 0 0' }}>
+                        Change any text, image, gallery photo or service page — uploads save to Supabase and go live after you click Save All Changes.
+                      </p>
                     </div>
-                    <button type="button" className="btn btn-primary btn-sm" onClick={saveContent} disabled={saving}>
-                      <Save size={16} aria-hidden="true" /> {saving ? 'Saving…' : 'Save All Content'}
-                    </button>
-                  </div>
-
-                  <div className="grid grid-2" style={{ marginTop: '1.2rem' }}>
-                    <div className="field" style={{ gridColumn: '1 / -1' }}>
-                      <label htmlFor="cms-hero-title">Hero Title</label>
-                      <input id="cms-hero-title" className="input" value={content.hero_title} onChange={(e) => setContent((current) => ({ ...current, hero_title: e.target.value }))} />
-                    </div>
-                    <div className="field" style={{ gridColumn: '1 / -1' }}>
-                      <label htmlFor="cms-hero-sub">Hero Subtitle</label>
-                      <textarea id="cms-hero-sub" className="input" value={content.hero_subtitle} onChange={(e) => setContent((current) => ({ ...current, hero_subtitle: e.target.value }))} />
-                    </div>
-                    <div className="field" style={{ gridColumn: '1 / -1' }}>
-                      <label htmlFor="cms-about-bio">About Biography</label>
-                      <textarea id="cms-about-bio" className="input" value={content.about_bio} onChange={(e) => setContent((current) => ({ ...current, about_bio: e.target.value }))} />
-                    </div>
-                    <div className="field">
-                      <label htmlFor="cms-whatsapp">WhatsApp / Phone</label>
-                      <input id="cms-whatsapp" className="input" value={content.whatsapp_number} onChange={(e) => setContent((current) => ({ ...current, whatsapp_number: e.target.value }))} />
-                    </div>
-                    <div className="field">
-                      <label htmlFor="cms-email">Contact Email</label>
-                      <input id="cms-email" className="input" value={content.contact_email} onChange={(e) => setContent((current) => ({ ...current, contact_email: e.target.value }))} />
-                    </div>
-                    <div className="field">
-                      <label htmlFor="cms-hours">Consultation Hours</label>
-                      <input id="cms-hours" className="input" value={content.consultation_hours} onChange={(e) => setContent((current) => ({ ...current, consultation_hours: e.target.value }))} />
-                    </div>
-                    <div className="field">
-                      <label htmlFor="cms-admin-email">Admin Email</label>
-                      <input id="cms-admin-email" className="input" value={content.admin_email} onChange={(e) => setContent((current) => ({ ...current, admin_email: e.target.value }))} />
-                    </div>
-                    <div className="field">
-                      <label htmlFor="cms-instagram">Instagram URL</label>
-                      <input id="cms-instagram" className="input" value={content.instagram_url} onChange={(e) => setContent((current) => ({ ...current, instagram_url: e.target.value }))} />
-                    </div>
-                    <div className="field">
-                      <label htmlFor="cms-youtube">YouTube URL</label>
-                      <input id="cms-youtube" className="input" value={content.youtube_url} onChange={(e) => setContent((current) => ({ ...current, youtube_url: e.target.value }))} />
-                    </div>
-                    <div className="field">
-                      <label htmlFor="cms-facebook">Facebook URL</label>
-                      <input id="cms-facebook" className="input" value={content.facebook_url} onChange={(e) => setContent((current) => ({ ...current, facebook_url: e.target.value }))} />
-                    </div>
-                    <div className="field">
-                      <label htmlFor="cms-astrosage">AstroSage URL</label>
-                      <input id="cms-astrosage" className="input" value={content.astrosage_url} onChange={(e) => setContent((current) => ({ ...current, astrosage_url: e.target.value }))} />
+                    <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                      <Link className="btn btn-secondary btn-sm" href="/" target="_blank">View Website</Link>
+                      <button type="button" className="btn btn-primary btn-sm" onClick={saveContent} disabled={saving}>
+                        <Save size={16} aria-hidden="true" /> {saving ? 'Saving…' : 'Save All Changes'}
+                      </button>
                     </div>
                   </div>
-
-                  <div style={{ marginTop: '1.4rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
-                    <label className="panel" style={{ padding: '1rem', display: 'block' }}>
-                      <span className="tiny" style={{ fontWeight: 900, textTransform: 'uppercase' }}>Hero Portrait</span>
-                      <input type="file" accept="image/*" className="input" style={{ marginTop: '0.6rem' }} onChange={async (event) => {
-                        const file = event.target.files?.[0];
-                        if (!file) return;
-                        try {
-                          const url = await uploadFile(file, 'hero');
-                          setContent((current) => ({ ...current, hero_image_url: url }));
-                        } catch (err) { setError(err.message); }
-                      }} />
-                      <img src={content.hero_image_url} alt="Hero portrait" loading="lazy" decoding="async" style={{ width: '100%', aspectRatio: '4 / 5', objectFit: 'cover', borderRadius: '10px', marginTop: '0.6rem' }} />
-                    </label>
-                    <label className="panel" style={{ padding: '1rem', display: 'block' }}>
-                      <span className="tiny" style={{ fontWeight: 900, textTransform: 'uppercase' }}>About Portrait</span>
-                      <input type="file" accept="image/*" className="input" style={{ marginTop: '0.6rem' }} onChange={async (event) => {
-                        const file = event.target.files?.[0];
-                        if (!file) return;
-                        try {
-                          const url = await uploadFile(file, 'about');
-                          setContent((current) => ({ ...current, about_image_url: url }));
-                        } catch (err) { setError(err.message); }
-                      }} />
-                      <img src={content.about_image_url} alt="About portrait" loading="lazy" decoding="async" style={{ width: '100%', aspectRatio: '4 / 5', objectFit: 'cover', borderRadius: '10px', marginTop: '0.6rem' }} />
-                    </label>
-                    <label className="panel" style={{ padding: '1rem', display: 'block' }}>
-                      <span className="tiny" style={{ fontWeight: 900, textTransform: 'uppercase' }}>Ananya Avatar</span>
-                      <input type="file" accept="image/*" className="input" style={{ marginTop: '0.6rem' }} onChange={async (event) => {
-                        const file = event.target.files?.[0];
-                        if (!file) return;
-                        try {
-                          const url = await uploadFile(file, 'concierge');
-                          setContent((current) => ({ ...current, concierge_avatar_url: url }));
-                        } catch (err) { setError(err.message); }
-                      }} />
-                      <img src={content.concierge_avatar_url} alt="Ananya avatar" loading="lazy" decoding="async" style={{ width: '100%', aspectRatio: '1 / 1', objectFit: 'cover', borderRadius: '10px', marginTop: '0.6rem' }} />
-                    </label>
+                  <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginTop: '1rem' }}>
+                    {[
+                      ['text', 'Text & Contact'],
+                      ['images', 'All Images'],
+                      ['pages', 'Service Pages'],
+                      ['gallery', 'Gallery']
+                    ].map(([id, label]) => (
+                      <button
+                        key={id}
+                        type="button"
+                        className={`btn btn-sm ${cmsSection === id ? 'btn-primary' : 'btn-secondary'}`}
+                        onClick={() => setCmsSection(id)}
+                      >
+                        {label}
+                      </button>
+                    ))}
                   </div>
+                </div>
 
-                  <div style={{ marginTop: '1.4rem' }}>
+                {cmsSection === 'text' && (
+                  <div style={{ display: 'grid', gap: '1.2rem' }}>
+                    <div className="panel" style={{ padding: 'clamp(1.1rem, 2vw, 1.6rem)' }}>
+                      <h3 style={{ marginTop: 0 }}>Brand &amp; Identity</h3>
+                      <p className="small muted" style={{ marginTop: 0 }}>Shown in the header and footer across the whole site.</p>
+                      <div className="grid grid-2">
+                        <div className="field">
+                          <label htmlFor="cms-brand-name">Brand Name</label>
+                          <input id="cms-brand-name" className="input" value={content.brand_name || ''} onChange={(e) => setContent((current) => ({ ...current, brand_name: e.target.value }))} />
+                        </div>
+                        <div className="field">
+                          <label htmlFor="cms-brand-tagline">Brand Tagline</label>
+                          <input id="cms-brand-tagline" className="input" value={content.brand_tagline || ''} onChange={(e) => setContent((current) => ({ ...current, brand_tagline: e.target.value }))} />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="panel" style={{ padding: 'clamp(1.1rem, 2vw, 1.6rem)' }}>
+                      <h3 style={{ marginTop: 0 }}>Home Page Text</h3>
+                      <div className="grid grid-2">
+                        <div className="field" style={{ gridColumn: '1 / -1' }}>
+                          <label htmlFor="cms-hero-title">Hero Title</label>
+                          <input id="cms-hero-title" className="input" value={content.hero_title || ''} onChange={(e) => setContent((current) => ({ ...current, hero_title: e.target.value }))} />
+                          <span className="tiny muted">Tip: wrap words in &lt;em&gt;...&lt;/em&gt; to highlight them in gold italic.</span>
+                        </div>
+                        <div className="field" style={{ gridColumn: '1 / -1' }}>
+                          <label htmlFor="cms-hero-sub">Hero Subtitle</label>
+                          <textarea id="cms-hero-sub" className="input" style={{ minHeight: '90px' }} value={content.hero_subtitle || ''} onChange={(e) => setContent((current) => ({ ...current, hero_subtitle: e.target.value }))} />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="panel" style={{ padding: 'clamp(1.1rem, 2vw, 1.6rem)' }}>
+                      <h3 style={{ marginTop: 0 }}>About Page Biography</h3>
+                      <div className="field">
+                        <label htmlFor="cms-about-bio">About Biography</label>
+                        <textarea id="cms-about-bio" className="input" style={{ minHeight: '130px' }} value={content.about_bio || ''} onChange={(e) => setContent((current) => ({ ...current, about_bio: e.target.value }))} />
+                        <span className="tiny muted">Displayed on /about and /about-me.</span>
+                      </div>
+                    </div>
+
+                    <div className="panel" style={{ padding: 'clamp(1.1rem, 2vw, 1.6rem)' }}>
+                      <h3 style={{ marginTop: 0 }}>Contact Details &amp; Social Links</h3>
+                      <div className="grid grid-2">
+                        <div className="field">
+                          <label htmlFor="cms-whatsapp">WhatsApp / Phone</label>
+                          <input id="cms-whatsapp" className="input" value={content.whatsapp_number || ''} onChange={(e) => setContent((current) => ({ ...current, whatsapp_number: e.target.value }))} />
+                        </div>
+                        <div className="field">
+                          <label htmlFor="cms-email">Contact Email</label>
+                          <input id="cms-email" className="input" type="email" value={content.contact_email || ''} onChange={(e) => setContent((current) => ({ ...current, contact_email: e.target.value }))} />
+                        </div>
+                        <div className="field">
+                          <label htmlFor="cms-hours">Consultation Hours</label>
+                          <input id="cms-hours" className="input" value={content.consultation_hours || ''} onChange={(e) => setContent((current) => ({ ...current, consultation_hours: e.target.value }))} />
+                        </div>
+                        <div className="field">
+                          <label htmlFor="cms-admin-email">Admin Email</label>
+                          <input id="cms-admin-email" className="input" type="email" value={content.admin_email || ''} onChange={(e) => setContent((current) => ({ ...current, admin_email: e.target.value }))} />
+                        </div>
+                        <div className="field">
+                          <label htmlFor="cms-instagram">Instagram URL</label>
+                          <input id="cms-instagram" className="input" value={content.instagram_url || ''} onChange={(e) => setContent((current) => ({ ...current, instagram_url: e.target.value }))} />
+                        </div>
+                        <div className="field">
+                          <label htmlFor="cms-youtube">YouTube URL</label>
+                          <input id="cms-youtube" className="input" value={content.youtube_url || ''} onChange={(e) => setContent((current) => ({ ...current, youtube_url: e.target.value }))} />
+                        </div>
+                        <div className="field">
+                          <label htmlFor="cms-facebook">Facebook URL</label>
+                          <input id="cms-facebook" className="input" value={content.facebook_url || ''} onChange={(e) => setContent((current) => ({ ...current, facebook_url: e.target.value }))} />
+                        </div>
+                        <div className="field">
+                          <label htmlFor="cms-astrosage">AstroSage URL</label>
+                          <input id="cms-astrosage" className="input" value={content.astrosage_url || ''} onChange={(e) => setContent((current) => ({ ...current, astrosage_url: e.target.value }))} />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {cmsSection === 'images' && (
+                  <>
+                    <div className="panel" style={{ padding: 'clamp(1.1rem, 2vw, 1.6rem)' }}>
+                      <h3 style={{ marginTop: 0 }}>Main Website Images</h3>
+                      <p className="small muted" style={{ marginTop: 0 }}>Upload a new image or paste an image URL. Preview updates instantly; click Save All Changes to publish.</p>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem', marginTop: '1rem' }}>
+                        <ContentImageCard
+                          title="Hero Portrait"
+                          hint="Home page main photo"
+                          value={content.hero_image_url}
+                          folder="hero"
+                          onUpload={uploadFile}
+                          onChange={(url) => setContent((current) => ({ ...current, hero_image_url: url }))}
+                          onError={setError}
+                        />
+                        <ContentImageCard
+                          title="About Portrait"
+                          hint="Used on /about and /about-me"
+                          value={content.about_image_url}
+                          folder="about"
+                          onUpload={uploadFile}
+                          onChange={(url) => setContent((current) => ({ ...current, about_image_url: url }))}
+                          onError={setError}
+                        />
+                        <ContentImageCard
+                          title="Lineage / Research Image"
+                          hint="About page research desk photo"
+                          value={content.lineage_image_url}
+                          folder="lineage"
+                          onUpload={uploadFile}
+                          onChange={(url) => setContent((current) => ({ ...current, lineage_image_url: url }))}
+                          onError={setError}
+                        />
+                        <ContentImageCard
+                          title="Brand Logo"
+                          hint="Header and footer logo"
+                          value={content.logo_url}
+                          aspect="1 / 1"
+                          folder="logo"
+                          onUpload={uploadFile}
+                          onChange={(url) => setContent((current) => ({ ...current, logo_url: url }))}
+                          onError={setError}
+                        />
+                        <ContentImageCard
+                          title="Ananya / Siddhi Avatar"
+                          hint="Concierge chat avatar"
+                          value={content.concierge_avatar_url}
+                          aspect="1 / 1"
+                          folder="concierge"
+                          onUpload={uploadFile}
+                          onChange={(url) => setContent((current) => ({ ...current, concierge_avatar_url: url }))}
+                          onError={setError}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="panel" style={{ padding: 'clamp(1.1rem, 2vw, 1.6rem)' }}>
+                      <h3 style={{ marginTop: 0 }}>Service &amp; Page Images</h3>
+                      <p className="small muted" style={{ marginTop: 0 }}>Each service has its own dedicated image used on cards, pricing and service pages. Replace or update alt text below.</p>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1rem', marginTop: '1rem' }}>
+                        {serviceImageEntries.map((entry) => (
+                          <div key={entry.key} className="panel" style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
+                            <strong style={{ color: 'var(--maroon)', fontFamily: 'var(--font-display)' }}>{entry.label}</strong>
+                            <div style={{ width: '100%', aspectRatio: '4 / 3', borderRadius: '10px', overflow: 'hidden', background: 'var(--gold-pale)', border: '1px solid var(--line)' }}>
+                              {entry.src ? <img src={entry.src} alt={entry.alt || entry.label} loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : null}
+                            </div>
+                            <label className="btn btn-secondary btn-sm" style={{ cursor: 'pointer', justifyContent: 'center' }}>
+                              <Upload size={15} aria-hidden="true" /> Upload New Image
+                              <input
+                                type="file"
+                                accept="image/*"
+                                hidden
+                                onChange={async (event) => {
+                                  const file = event.target.files?.[0];
+                                  if (!file) return;
+                                  try {
+                                    const url = await uploadFile(file, 'services');
+                                    setServiceImageMap((current) => ({
+                                      ...current,
+                                      [entry.key]: { ...(current[entry.key] || {}), src: url, alt: current[entry.key]?.alt || entry.label }
+                                    }));
+                                  } catch (err) {
+                                    setError(err.message);
+                                  } finally {
+                                    event.target.value = '';
+                                  }
+                                }}
+                              />
+                            </label>
+                            <input
+                              className="input"
+                              style={{ fontSize: '0.8rem' }}
+                              value={entry.src}
+                              placeholder="Image URL"
+                              aria-label={`${entry.label} image URL`}
+                              onChange={(event) => setServiceImageMap((current) => ({
+                                ...current,
+                                [entry.key]: { ...(current[entry.key] || {}), src: event.target.value }
+                              }))}
+                            />
+                            <input
+                              className="input"
+                              style={{ fontSize: '0.8rem' }}
+                              value={entry.alt}
+                              placeholder="Image description (alt text)"
+                              aria-label={`${entry.label} alt text`}
+                              onChange={(event) => setServiceImageMap((current) => ({
+                                ...current,
+                                [entry.key]: { ...(current[entry.key] || {}), alt: event.target.value }
+                              }))}
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                {cmsSection === 'pages' && (() => {
+                  const defaults = servicePages[selectedServicePage] || {};
+                  const merged = { ...defaults, ...(pageContent[selectedServicePage] || {}) };
+                  const setField = (field, value) => setPageContent((current) => ({
+                    ...current,
+                    [selectedServicePage]: { ...(current[selectedServicePage] || {}), [field]: value }
+                  }));
+                  return (
+                    <div className="panel" style={{ padding: 'clamp(1.1rem, 2vw, 1.6rem)' }}>
+                      <h3 style={{ marginTop: 0 }}>Service Page Text Editor</h3>
+                      <p className="small muted" style={{ marginTop: 0 }}>Select a service page and edit its headline, intro, highlights, deliverables, process, FAQs and note. Leave a field untouched to keep the original text.</p>
+                      <div className="field" style={{ maxWidth: '460px', marginTop: '0.9rem' }}>
+                        <label htmlFor="cms-page-select">Choose service page</label>
+                        <select id="cms-page-select" className="input" value={selectedServicePage} onChange={(event) => setSelectedServicePage(event.target.value)}>
+                          {editableServiceSlugs.map((slug) => (
+                            <option key={slug} value={slug}>{servicePages[slug].title} ({slug})</option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="grid grid-2" style={{ marginTop: '1.1rem' }}>
+                        <div className="field">
+                          <label htmlFor="cms-page-eyebrow">Eyebrow / Badge</label>
+                          <input id="cms-page-eyebrow" className="input" value={merged.eyebrow || ''} onChange={(event) => setField('eyebrow', event.target.value)} />
+                        </div>
+                        <div className="field">
+                          <label htmlFor="cms-page-title">Page Title</label>
+                          <input id="cms-page-title" className="input" value={merged.title || ''} onChange={(event) => setField('title', event.target.value)} />
+                        </div>
+                        <div className="field" style={{ gridColumn: '1 / -1' }}>
+                          <label htmlFor="cms-page-intro">Intro Paragraph</label>
+                          <textarea id="cms-page-intro" className="input" style={{ minHeight: '110px' }} value={merged.intro || ''} onChange={(event) => setField('intro', event.target.value)} />
+                        </div>
+                        <div className="field">
+                          <label htmlFor="cms-page-highlights">Highlights (one per line)</label>
+                          <textarea id="cms-page-highlights" className="input" style={{ minHeight: '130px' }} value={(merged.highlights || []).join('\n')} onChange={(event) => setField('highlights', event.target.value.split('\n').map((item) => item.trim()).filter(Boolean))} />
+                        </div>
+                        <div className="field">
+                          <label htmlFor="cms-page-includes">What You Receive (one per line)</label>
+                          <textarea id="cms-page-includes" className="input" style={{ minHeight: '130px' }} value={(merged.includes || []).join('\n')} onChange={(event) => setField('includes', event.target.value.split('\n').map((item) => item.trim()).filter(Boolean))} />
+                        </div>
+                        <div className="field">
+                          <label htmlFor="cms-page-process">How It Works (one per line)</label>
+                          <textarea id="cms-page-process" className="input" style={{ minHeight: '130px' }} value={(merged.process || []).join('\n')} onChange={(event) => setField('process', event.target.value.split('\n').map((item) => item.trim()).filter(Boolean))} />
+                        </div>
+                        <div className="field">
+                          <label htmlFor="cms-page-note">Disclaimer / Note</label>
+                          <textarea id="cms-page-note" className="input" style={{ minHeight: '130px' }} value={merged.note || ''} onChange={(event) => setField('note', event.target.value)} />
+                        </div>
+                      </div>
+
+                      <div style={{ marginTop: '1.3rem' }}>
+                        <h4 style={{ marginBottom: '0.5rem' }}>FAQs</h4>
+                        {(merged.faq || []).map((item, index) => (
+                          <div key={index} className="panel" style={{ padding: '0.9rem', marginTop: '0.6rem' }}>
+                            <div className="field">
+                              <label className="tiny">Question {index + 1}</label>
+                              <input
+                                className="input"
+                                value={item.q || ''}
+                                onChange={(event) => {
+                                  const nextFaq = [...(merged.faq || [])];
+                                  nextFaq[index] = { ...nextFaq[index], q: event.target.value };
+                                  setField('faq', nextFaq);
+                                }}
+                              />
+                            </div>
+                            <div className="field" style={{ marginTop: '0.5rem' }}>
+                              <label className="tiny">Answer {index + 1}</label>
+                              <textarea
+                                className="input"
+                                value={item.a || ''}
+                                onChange={(event) => {
+                                  const nextFaq = [...(merged.faq || [])];
+                                  nextFaq[index] = { ...nextFaq[index], a: event.target.value };
+                                  setField('faq', nextFaq);
+                                }}
+                              />
+                            </div>
+                            <button
+                              type="button"
+                              className="btn btn-ghost btn-sm"
+                              style={{ marginTop: '0.4rem' }}
+                              onClick={() => setField('faq', (merged.faq || []).filter((_, faqIndex) => faqIndex !== index))}
+                            >
+                              <X size={14} aria-hidden="true" /> Remove FAQ
+                            </button>
+                          </div>
+                        ))}
+                        <button type="button" className="btn btn-secondary btn-sm" style={{ marginTop: '0.6rem' }} onClick={() => setField('faq', [...(merged.faq || []), { q: '', a: '' }])}>
+                          <Plus size={15} aria-hidden="true" /> Add FAQ
+                        </button>
+                      </div>
+
+                      <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap', marginTop: '1.2rem' }}>
+                        <Link className="btn btn-secondary btn-sm" href={`/${selectedServicePage}`} target="_blank">Preview Page</Link>
+                        <button
+                          type="button"
+                          className="btn btn-ghost btn-sm"
+                          onClick={() => setPageContent((current) => {
+                            const next = { ...current };
+                            delete next[selectedServicePage];
+                            return next;
+                          })}
+                        >
+                          Reset This Page to Default
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                {cmsSection === 'gallery' && (
+                  <div className="panel" style={{ padding: 'clamp(1.1rem, 2vw, 1.6rem)' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap', alignItems: 'center' }}>
                       <div>
-                        <h3 style={{ margin: 0, fontSize: '1.2rem' }}>Gallery Manager</h3>
-                        <p className="small muted" style={{ margin: '0.3rem 0 0' }}>Add photos, rename or remove entries. Save content to publish.</p>
+                        <h3 style={{ margin: 0 }}>Gallery Manager</h3>
+                        <p className="small muted" style={{ margin: '0.3rem 0 0' }}>Edit titles, captions, replace photos or remove items. Click Save All Changes to publish.</p>
                       </div>
                       <span className="badge badge-muted">{gallery.length} images</span>
                     </div>
-                    <div className="grid grid-2" style={{ marginTop: '0.9rem' }}>
-                      {gallery.map((item) => (
-                        <div key={item.id} className="kpi-card" style={{ display: 'flex', gap: '0.8rem', alignItems: 'center' }}>
-                          <img src={item.url} alt={item.alt || item.title} loading="lazy" decoding="async" style={{ width: '64px', height: '80px', objectFit: 'cover', borderRadius: '8px' }} />
-                          <div style={{ flex: 1, minWidth: 0 }}>
-                            <strong style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.title}</strong>
-                            <span className="tiny muted">{item.caption}</span>
+
+                    <div style={{ display: 'grid', gap: '0.9rem', marginTop: '1rem' }}>
+                      {gallery.map((item, index) => (
+                        <div key={item.id || index} className="panel" style={{ padding: '1rem', display: 'grid', gridTemplateColumns: '120px minmax(0, 1fr)', gap: '1rem', alignItems: 'start' }}>
+                          <div style={{ width: '120px', aspectRatio: '4 / 5', borderRadius: '10px', overflow: 'hidden', background: 'var(--gold-pale)', border: '1px solid var(--line)' }}>
+                            {item.url ? <img src={item.url} alt={item.alt || item.title} loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : null}
                           </div>
-                          <button type="button" className="btn btn-ghost btn-sm" onClick={() => removeGalleryImage(item.id)} aria-label={`Remove ${item.title}`}><X size={16} aria-hidden="true" /></button>
+                          <div>
+                            <div className="grid grid-2" style={{ gap: '0.6rem' }}>
+                              <div className="field">
+                                <label className="tiny">Title</label>
+                                <input className="input" value={item.title || ''} onChange={(event) => updateGalleryItem(index, { title: event.target.value })} />
+                              </div>
+                              <div className="field">
+                                <label className="tiny">Caption</label>
+                                <input className="input" value={item.caption || ''} onChange={(event) => updateGalleryItem(index, { caption: event.target.value })} />
+                              </div>
+                            </div>
+                            <div className="field" style={{ marginTop: '0.5rem' }}>
+                              <label className="tiny">Image URL or replace with upload</label>
+                              <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                                <input className="input" style={{ flex: 1, minWidth: '200px' }} value={item.url || ''} onChange={(event) => updateGalleryItem(index, { url: event.target.value })} />
+                                <label className="btn btn-secondary btn-sm" style={{ cursor: 'pointer' }}>
+                                  <Upload size={15} aria-hidden="true" /> Replace
+                                  <input
+                                    type="file"
+                                    hidden
+                                    accept="image/*"
+                                    onChange={async (event) => {
+                                      const file = event.target.files?.[0];
+                                      if (!file) return;
+                                      try {
+                                        const url = await uploadFile(file, 'gallery');
+                                        updateGalleryItem(index, { url });
+                                      } catch (err) {
+                                        setError(err.message);
+                                      } finally {
+                                        event.target.value = '';
+                                      }
+                                    }}
+                                  />
+                                </label>
+                              </div>
+                            </div>
+                            <button type="button" className="btn btn-ghost btn-sm" style={{ marginTop: '0.5rem' }} onClick={() => removeGalleryImage(item.id)}>
+                              <X size={15} aria-hidden="true" /> Remove image
+                            </button>
+                          </div>
                         </div>
                       ))}
+                      {!gallery.length && <p className="small muted">No gallery images yet. Add your first photo below.</p>}
                     </div>
-                    <form onSubmit={addGalleryImage} style={{ display: 'grid', gridTemplateColumns: '2fr 1.5fr 1.5fr auto', gap: '0.6rem', marginTop: '0.9rem', alignItems: 'end' }}>
+
+                    <form onSubmit={addGalleryImage} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.7rem', marginTop: '1.2rem', alignItems: 'end', paddingTop: '1.1rem', borderTop: '1px solid var(--line-soft)' }}>
                       <div className="field">
-                        <label className="tiny">Title</label>
+                        <label className="tiny">New image title</label>
                         <input name="title" className="input" placeholder="e.g., Prayagraj Morning" />
                       </div>
                       <div className="field">
@@ -874,14 +1244,16 @@ export default function AdminExperience() {
                         <input name="caption" className="input" placeholder="Short caption" />
                       </div>
                       <div className="field">
-                        <label className="tiny">Image</label>
+                        <label className="tiny">Image file</label>
                         <input name="file" type="file" accept="image/*" className="input" required />
                       </div>
-                      <button type="submit" className="btn btn-secondary btn-sm" disabled={saving}><ImagePlus size={16} aria-hidden="true" /> Add</button>
+                      <button type="submit" className="btn btn-secondary" disabled={saving}>
+                        <ImagePlus size={16} aria-hidden="true" /> Add Gallery Image
+                      </button>
                     </form>
                     <details style={{ marginTop: '0.9rem' }}>
                       <summary className="small" style={{ cursor: 'pointer', color: 'var(--maroon)', fontWeight: 800 }}>Advanced: edit gallery JSON</summary>
-                      <textarea className="input" style={{ marginTop: '0.6rem', minHeight: '140px', monospace: true }} defaultValue={JSON.stringify(gallery, null, 2)} onBlur={(event) => {
+                      <textarea className="input" style={{ marginTop: '0.6rem', minHeight: '140px', fontFamily: 'monospace' }} defaultValue={JSON.stringify(gallery, null, 2)} onBlur={(event) => {
                         try {
                           setGallery(JSON.parse(event.target.value));
                         } catch {
@@ -890,7 +1262,7 @@ export default function AdminExperience() {
                       }} />
                     </details>
                   </div>
-                </div>
+                )}
               </>
             )}
 

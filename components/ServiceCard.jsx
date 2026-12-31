@@ -61,7 +61,7 @@ export default function ServiceCard({ service, featured = false, index = 0, imag
           className={`btn ${isFree ? 'btn-secondary' : 'btn-primary'} btn-sm`}
           href={`/book-consultation?service=${encodeURIComponent(service.title)}`}
         >
-          {isFree ? 'Try Free' : 'Select &amp; Book'} <ArrowRight size={16} aria-hidden="true" />
+          {isFree ? 'Try Free' : 'Select & Book'} <ArrowRight size={16} aria-hidden="true" />
         </Link>
       </div>
       {index < 3 ? <span className="service-index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span> : null}

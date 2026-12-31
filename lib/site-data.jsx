@@ -95,6 +95,7 @@ export function SiteDataProvider({ children }) {
 
   const gallery = useMemo(() => getJson('gallery', gallerySeed), [getJson]);
   const serviceImages = useMemo(() => getJson('service_images', {}), [getJson]);
+  const servicePageContent = useMemo(() => getJson('service_page_content', {}), [getJson]);
   const servicesBySlug = useMemo(() => {
     const map = {};
     services.forEach((service) => {
@@ -111,6 +112,7 @@ export function SiteDataProvider({ children }) {
       services,
       gallery,
       serviceImages,
+      servicePageContent,
       loading,
       usingFallback,
       refresh,
@@ -118,7 +120,7 @@ export function SiteDataProvider({ children }) {
       getJson,
       servicesBySlug
     }),
-    [content, services, gallery, serviceImages, loading, usingFallback, refresh, getContent, getJson, servicesBySlug]
+    [content, services, gallery, serviceImages, servicePageContent, loading, usingFallback, refresh, getContent, getJson, servicesBySlug]
   );
 
   return <SiteContext.Provider value={value}>{children}</SiteContext.Provider>;

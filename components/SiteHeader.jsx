@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 import { useCurrency } from '@/lib/currency';
+import { useSiteData } from '@/lib/site-data';
 
 const primaryLinks = [
   { href: '/', label: 'Home' },
@@ -33,7 +34,14 @@ function isActive(pathname, href) {
 export default function SiteHeader() {
   const pathname = usePathname();
   const { user, isAdmin } = useAuth();
+  const { content } = useSiteData();
   const { currency, setCurrency } = useCurrency();
+  const brandName = content.brand_name || 'Karmic Ascension';
+  const brandTagline = content.brand_tagline || 'Vedic Astrology™ · Astro Neelabh Shivam Ji';
+  const logoUrl = content.logo_url || '/images/logo.webp';
+  const whatsappNumber = content.whatsapp_number || '+91-8736066349';
+  const whatsappDigits = whatsappNumber.replace(/\D/g, '');
+  const contactEmail = content.contact_email || 'karmicascension@neelabhshivam.com';
   const [scrolled, setScrolled] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
@@ -67,11 +75,11 @@ export default function SiteHeader() {
             <span className="d-none d-lg-inline">Prayagraj Heritage · Since 2009</span>
           </div>
           <div className="topbar-meta">
-            <a href="https://wa.me/918736066349" target="_blank" rel="noreferrer">
-              <Phone size={14} aria-hidden="true" /> +91-8736066349
+            <a href={`https://wa.me/${whatsappDigits}`} target="_blank" rel="noreferrer">
+              <Phone size={14} aria-hidden="true" /> {whatsappNumber}
             </a>
-            <a href="mailto:karmicascension@neelabhshivam.com">
-              <span className="d-none d-sm-inline">karmicascension@neelabhshivam.com</span>
+            <a href={`mailto:${contactEmail}`}>
+              <span className="d-none d-sm-inline">{contactEmail}</span>
               <span className="d-sm-none">Email</span>
             </a>
             <div className="currency-switch" role="group" aria-label="Currency and region">
@@ -111,11 +119,11 @@ export default function SiteHeader() {
 
           <Link href="/" className="brand" aria-label="Karmic Ascension home">
             <span className="brand-mark" aria-hidden="true">
-              <img src="/images/logo.webp" alt="" width={40} height={40} loading="lazy" decoding="async" style={{ borderRadius: '8px' }} />
+              <img src={logoUrl} alt="" width={40} height={40} loading="lazy" decoding="async" style={{ borderRadius: '8px' }} />
             </span>
             <span className="brand-text">
-              <span className="brand-name">Karmic Ascension</span>
-              <span className="brand-sub">Vedic Astrology™ · Astro Neelabh Shivam Ji</span>
+              <span className="brand-name">{brandName}</span>
+              <span className="brand-sub">{brandTagline}</span>
             </span>
           </Link>
 

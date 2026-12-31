@@ -3013,3 +3013,44 @@ body.sidebar-collapsed .site-footer {
   .paper-layout { grid-template-columns: 1fr; }
   .paper-toc .panel { position: static; }
 }
+/* Mobile-first UX polish and hero portrait fitting */
+.portrait-frame { width: min(100%, 460px); }
+.portrait-frame img { width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; object-position: center 22%; }
+
+@media (max-width: 1080px) {
+  .hero-art { order: -1; justify-items: center; width: 100%; }
+  .portrait-frame { width: min(100%, 380px); }
+  .service-hero-media { max-width: 100% !important; justify-self: stretch !important; }
+}
+
+@media (max-width: 760px) {
+  .section { padding-top: 2.3rem; padding-bottom: 2.3rem; }
+  .hero { padding-top: 1.7rem; padding-bottom: 1.7rem; }
+  .display { font-size: clamp(1.9rem, 8vw, 2.55rem); line-height: 1.1; }
+  .lead { font-size: 0.98rem; line-height: 1.65; }
+  .hero-grid { gap: 1.35rem; }
+  .hero-actions { gap: 0.6rem; }
+  .hero-actions .btn, .form-actions .btn { width: 100%; justify-content: center; }
+  .portrait-frame { width: min(100%, 310px); padding: 10px; transform: none; }
+  .portrait-frame::before { inset: 6px; }
+  .portrait-caption { left: 14px; right: 14px; bottom: 14px; padding: 0.6rem 0.75rem; flex-direction: column; align-items: flex-start; gap: 0.35rem; font-size: 0.72rem; }
+  .float-chip { display: none !important; }
+  .service-hero-media { width: 100% !important; max-width: 100% !important; aspect-ratio: 16 / 10; margin-bottom: 0.8rem; }
+  .grid-2, .grid-3, .grid-4, .card-grid, .blog-grid, .form-grid { grid-template-columns: 1fr !important; }
+  .footer-grid { grid-template-columns: 1fr; gap: 1.5rem; }
+  .btn { max-width: 100%; }
+  .panel, .kpi-card, .service-card { min-width: 0; }
+  p, h1, h2, h3, h4, li, a { overflow-wrap: anywhere; }
+  .admin-shell .panel, .table-wrap { overflow-x: auto; }
+  .service-card-media { margin: -0.2rem -0.2rem 0.9rem; }
+}
+
+@media (max-width: 480px) {
+  .container, .container-wide, .container-narrow { padding-left: 0.9rem; padding-right: 0.9rem; }
+  .section { padding-top: 2rem; padding-bottom: 2rem; }
+  .portrait-frame { width: min(100%, 270px); }
+  .header-actions { gap: 0.35rem; }
+  .header-actions .btn { padding-left: 0.65rem; padding-right: 0.65rem; }
+  .hero-proof { gap: 0.7rem 1rem; }
+  .blog-card { padding: 1.1rem; }
+}
