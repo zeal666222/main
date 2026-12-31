@@ -60,9 +60,9 @@ const disciplines = ['astrology', 'numerology', 'both', 'vastu'];
 const emptyContent = {
   hero_title: '',
   hero_subtitle: '',
-  hero_image_url: '/images/hero-neelabh.jpg',
+  hero_image_url: '/images/hero-neelabh.webp',
   about_bio: '',
-  about_image_url: '/images/hero-neelabh.jpg',
+  about_image_url: '/images/hero-neelabh.webp',
   lineage_image_url: '/images/gallery-2.svg',
   concierge_avatar_url: '/images/ananya.svg',
   whatsapp_number: '+91-8736066349',

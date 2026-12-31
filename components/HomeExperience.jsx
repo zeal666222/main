@@ -55,7 +55,7 @@ export default function HomeExperience() {
 
   const featured = services.filter((service) => service.isFeatured).slice(0, 4);
   const displayServices = featured.length ? featured : services.slice(0, 4);
-  const heroImage = content.hero_image_url || '/images/hero-neelabh.jpg';
+  const heroImage = content.hero_image_url || '/images/hero-neelabh.webp';
   const galleryImages = (gallery || []).slice(0, 4);
 
   return (

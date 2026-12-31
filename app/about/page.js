@@ -38,8 +38,8 @@ const credentials = [
 
 export default function AboutExperience() {
   const { content, gallery } = useSiteData();
-  const aboutImage = content.about_image_url || '/images/hero-neelabh.jpg';
-  const lineageImage = content.lineage_image_url || '/images/hero-neelabh.jpg';
+  const aboutImage = content.about_image_url || '/images/hero-neelabh.webp';
+  const lineageImage = content.lineage_image_url || '/images/hero-neelabh.webp';
   const galleryImages = gallery || [];
 
   return (
