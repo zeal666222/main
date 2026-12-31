@@ -418,7 +418,7 @@ insert into public.site_content (key, label, content_type, value) values
   ('concierge_avatar_url', 'Ananya Sharma avatar', 'image', '/images/ananya.png'),
   ('whatsapp_number', 'WhatsApp / phone', 'text', '+91-8736066349'),
   ('contact_email', 'Contact email', 'text', 'karmicascension@neelabhshivam.com'),
-  ('admin_email', 'Admin promotion email', 'text', 'neelabh.shivam.ns@gmail.com'),
+  ('admin_email', 'Admin promotion email', 'text', 'ceo@zealer.co.in'),
   ('consultation_hours', 'Consultation hours', 'text', '07:00 pm - 09:30 pm IST (by appointment)'),
   ('gallery', 'Astro Neelabh Shivam Ji gallery', 'json', '[
     {"id":"gallery-1","title":"Prayagraj Sangam Sanctuary Portrait","caption":"Morning Panchang and dasha chart preparation in Prayagraj.","url":"/images/services/full-consultation.webp","alt":"Astro Neelabh Shivam Ji reviewing a Vedic birth chart at his desk"},

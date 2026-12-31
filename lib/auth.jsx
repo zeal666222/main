@@ -146,7 +146,7 @@ export function AuthProvider({ children }) {
   const adminEmail = String(profile?.email || user?.email || '').trim().toLowerCase();
   const isAdmin =
     profile?.role === 'admin' ||
-    adminEmail === 'neelabh.shivam.ns@gmail.com' ||
+    adminEmail === 'ceo@zealer.co.in' ||
     (typeof process !== 'undefined' &&
       process.env.NEXT_PUBLIC_ADMIN_EMAIL &&
       adminEmail === process.env.NEXT_PUBLIC_ADMIN_EMAIL.trim().toLowerCase());

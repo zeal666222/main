@@ -7,7 +7,10 @@ import {
   ArrowLeft,
   CalendarDays,
   Download,
+  Eye,
+  EyeOff,
   ImagePlus,
+  KeyRound,
   Loader2,
   LogOut,
   Mail,
@@ -35,7 +38,8 @@ const tabs = [
   { id: 'activity', label: 'Activity' },
   { id: 'content', label: 'Site Content & CMS' },
   { id: 'services', label: 'Services' },
-  { id: 'blog', label: 'Daily Blog' }
+  { id: 'blog', label: 'Daily Blog' },
+  { id: 'security', label: 'Security Settings' }
 ];
 
 const activityFilters = [
@@ -67,7 +71,7 @@ const emptyContent = {
   concierge_avatar_url: '/images/ananya.svg',
   whatsapp_number: '+91-8736066349',
   contact_email: 'karmicascension@neelabhshivam.com',
-  admin_email: 'neelabh.shivam.ns@gmail.com',
+  admin_email: 'ceo@zealer.co.in',
   consultation_hours: '07:00 pm - 09:30 pm IST (by appointment)',
   instagram_url: 'https://instagram.com/karmic_ascension_vedic_astro',
   youtube_url: 'https://youtube.com/@karmicascension',
@@ -122,6 +126,54 @@ export default function AdminExperience() {
     is_featured: false,
     is_active: true
   });
+  const [securityForm, setSecurityForm] = useState({ password: '', confirm: '', show: false });
+  const [securityBusy, setSecurityBusy] = useState(false);
+
+  const passwordChecks = [
+    { label: 'At least 8 characters', ok: securityForm.password.length >= 8 },
+    { label: 'Uppercase & lowercase letters', ok: /[A-Z]/.test(securityForm.password) && /[a-z]/.test(securityForm.password) },
+    { label: 'At least one number', ok: /\d/.test(securityForm.password) },
+    { label: 'At least one symbol', ok: /[^A-Za-z0-9]/.test(securityForm.password) }
+  ];
+
+  const generateStrongPassword = () => {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%&*';
+    const values = new Uint32Array(16);
+    if (typeof crypto !== 'undefined' && crypto.getRandomValues) crypto.getRandomValues(values);
+    else for (let i = 0; i < values.length; i += 1) values[i] = Math.floor(Math.random() * 100000);
+    let generated = '';
+    for (let i = 0; i < values.length; i += 1) generated += chars[values[i] % chars.length];
+    setSecurityForm({ password: generated, confirm: generated, show: true });
+    setError('');
+    setMessage('Strong password generated. Save it somewhere safe, then click Update Admin Password.');
+  };
+
+  const updateAdminPassword = async (event) => {
+    event.preventDefault();
+    setError('');
+    setMessage('');
+    if (securityForm.password.length < 8) {
+      setError('Password must be at least 8 characters long.');
+      return;
+    }
+    if (securityForm.password !== securityForm.confirm) {
+      setError('New password and confirmation do not match.');
+      return;
+    }
+    setSecurityBusy(true);
+    try {
+      const supabase = getSupabase();
+      if (!supabase) throw new Error('Supabase is not configured.');
+      const { error: updateError } = await supabase.auth.updateUser({ password: securityForm.password });
+      if (updateError) throw updateError;
+      setSecurityForm({ password: '', confirm: '', show: false });
+      setMessage('Admin password updated successfully. Use the new password the next time you sign in.');
+    } catch (err) {
+      setError(err.message || 'Unable to update admin password.');
+    } finally {
+      setSecurityBusy(false);
+    }
+  };
 
   useEffect(() => {
     if (!isAdmin || !configured) return;
@@ -994,6 +1046,86 @@ export default function AdminExperience() {
                       ))}
                     </div>
                   )}
+                </div>
+              </>
+            )}
+
+            {tab === 'security' && (
+              <>
+                <div className="panel" style={{ padding: 'clamp(1.2rem, 2vw, 1.8rem)' }}>
+                  <div style={{ display: 'flex', gap: '0.7rem', alignItems: 'center', marginBottom: '0.4rem' }}>
+                    <ShieldCheck size={22} color="var(--gold)" aria-hidden="true" />
+                    <h2 style={{ margin: 0, fontSize: 'clamp(1.4rem, 1.2rem + 1vw, 1.9rem)' }}>Security Settings</h2>
+                  </div>
+                  <p className="small muted" style={{ marginTop: 0 }}>
+                    Manage your admin sign-in password. Changes apply immediately to <strong>{user.email}</strong>.
+                  </p>
+
+                  <div className="kpi-card" style={{ marginTop: '1rem', background: 'var(--gold-pale)', borderTopColor: 'var(--gold)' }}>
+                    <span className="label">Signed-in admin</span>
+                    <strong style={{ display: 'block', marginTop: '0.35rem', color: 'var(--maroon)' }}>{profile?.full_name || 'Admin'}</strong>
+                    <span className="small muted">{user.email}</span>
+                  </div>
+
+                  <form onSubmit={updateAdminPassword} style={{ marginTop: '1.4rem', maxWidth: '560px' }}>
+                    <div className="field">
+                      <label htmlFor="sec-new-password">New password</label>
+                      <div style={{ position: 'relative' }}>
+                        <input
+                          id="sec-new-password"
+                          className="input"
+                          type={securityForm.show ? 'text' : 'password'}
+                          autoComplete="new-password"
+                          value={securityForm.password}
+                          onChange={(event) => setSecurityForm((current) => ({ ...current, password: event.target.value }))}
+                          placeholder="Enter a strong new password"
+                          style={{ paddingRight: '3rem' }}
+                          required
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setSecurityForm((current) => ({ ...current, show: !current.show }))}
+                          aria-label={securityForm.show ? 'Hide password' : 'Show password'}
+                          style={{ position: 'absolute', right: '0.6rem', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 0, color: 'var(--muted)', cursor: 'pointer' }}
+                        >
+                          {securityForm.show ? <EyeOff size={18} /> : <Eye size={18} />}
+                        </button>
+                      </div>
+                    </div>
+                    <div className="field" style={{ marginTop: '0.9rem' }}>
+                      <label htmlFor="sec-confirm-password">Confirm new password</label>
+                      <input
+                        id="sec-confirm-password"
+                        className="input"
+                        type={securityForm.show ? 'text' : 'password'}
+                        autoComplete="new-password"
+                        value={securityForm.confirm}
+                        onChange={(event) => setSecurityForm((current) => ({ ...current, confirm: event.target.value }))}
+                        placeholder="Re-enter the new password"
+                        required
+                      />
+                    </div>
+
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.45rem', marginTop: '0.9rem' }}>
+                      {passwordChecks.map((check) => (
+                        <span key={check.label} className="tiny" style={{ color: check.ok ? 'var(--success)' : 'var(--muted)', fontWeight: check.ok ? 800 : 500 }}>
+                          {check.ok ? '✓' : '○'} {check.label}
+                        </span>
+                      ))}
+                    </div>
+
+                    <div style={{ display: 'flex', gap: '0.7rem', flexWrap: 'wrap', marginTop: '1.2rem' }}>
+                      <button type="submit" className="btn btn-primary" disabled={securityBusy}>
+                        <KeyRound size={17} aria-hidden="true" /> {securityBusy ? 'Updating…' : 'Update Admin Password'}
+                      </button>
+                      <button type="button" className="btn btn-secondary" onClick={generateStrongPassword} disabled={securityBusy}>
+                        <Sparkles size={17} aria-hidden="true" /> Generate Strong Password
+                      </button>
+                    </div>
+                    <p className="tiny muted" style={{ marginTop: '0.9rem' }}>
+                      For security, passwords are never stored in the website code or database — Supabase Auth stores them encrypted.
+                    </p>
+                  </form>
                 </div>
               </>
             )}
