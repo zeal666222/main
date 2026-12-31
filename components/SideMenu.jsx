@@ -32,10 +32,11 @@ const groups = [
     title: 'Sacred Home & Lineage',
     links: [
       { href: '/', label: 'Home', icon: Home },
-      { href: '/about', label: 'About Neelabh Shivam Ji', icon: UserRound },
+      { href: '/about', label: 'About Astro Neelabh Shivam Ji', icon: UserRound },
       { href: '/gallery', label: 'Gallery & Media', icon: Images },
       { href: '/research', label: 'Published Research', icon: BookOpen },
-      { href: '/reviews', label: 'Client Reviews', icon: Star }
+      { href: '/blog', label: 'Vedic Journal / Blog', icon: BookOpen },
+      { href: '/reviews', label: '97 Google Reviews', icon: Star }
     ]
   },
   {

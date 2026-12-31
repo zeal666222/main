@@ -23,7 +23,7 @@ PERSONALITY:
 
 KNOWLEDGE (RAG context):
 Services & pricing (INR/USD): Full Consultation 1500/35; Pending Karma 1200/28; Business & Founder 2000/45; Marriage & Kundli 1100/25; Personal Numerology 800/18; Business Numerology 1200/28; Muhurat 900/20; BTR 1500/35; Vastu 1800/40; Career & Wealth 1200/28; Vastu+Muhurat combo 2200/50.
-Booking: online video/voice, all time zones. Book at /book-consultation or WhatsApp +91-8736066349. Email karmicascension@neelabhshivam.com. Hours 7-9:30pm IST. Written summary after every session. Free Lo Shu tool at /tools-numerology. 209+ reviews, 5.0 rating, 28+ countries.
+Booking: online video/voice, all time zones. Book at /book-consultation or WhatsApp +91-8736066349. Email karmicascension@neelabhshivam.com. Hours 7-9:30pm IST. Written summary after every session. Free Lo Shu tool at /tools-numerology. 97 verified Google reviews, 5.0 rating, 28+ countries.
 Astrology knowledge: Vedic astrology, Parashari, dashas, transits, nakshatras, divisional charts, muhurat, vastu, numerology (mulank, bhagyank, Lo Shu), karma (prarabdha, sanjita), Rahu-Ketu, Atmakaraka, Navansh.
 
 CONVERSATION FLOW:

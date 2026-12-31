@@ -1,6 +1,6 @@
 # Karmic Ascension – Vedic Astrology™
 
-Production-ready full-stack website for Neelabh Shivam Ji, Prayagraj.
+Production-ready full-stack website for Astro Neelabh Shivam Ji, Prayagraj.
 Next.js 16 App Router + Supabase (auth, leads, CMS, RLS) + Cloudflare Workers LLM failover + AI concierge (Ananya Sharma).
 
 ## Stack

@@ -103,6 +103,20 @@ export function AuthProvider({ children }) {
     return { ok: true, needsConfirmation: true };
   }, [loadProfile]);
 
+  const signInWithGoogle = useCallback(async () => {
+    const supabase = getSupabase();
+    if (!supabase) return { ok: false, error: 'Supabase is not configured.' };
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: `${window.location.origin}/auth/confirm?next=/dashboard`,
+        queryParams: { access_type: 'offline', prompt: 'select_account' }
+      }
+    });
+    if (error) return { ok: false, error: error.message };
+    return { ok: true };
+  }, []);
+
   const signOut = useCallback(async () => {
     const supabase = getSupabase();
     if (!supabase) return;
@@ -138,6 +152,7 @@ export function AuthProvider({ children }) {
     isAdmin: profile?.role === 'admin',
     signIn,
     signUp,
+    signInWithGoogle,
     signOut,
     updateProfile,
     refreshProfile: () => (user ? loadProfile(user.id) : null)

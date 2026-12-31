@@ -7,6 +7,7 @@ import SiteHeader from '@/components/SiteHeader';
 import SideMenu from '@/components/SideMenu';
 import SiteFooter from '@/components/SiteFooter';
 import GlobalLoader from '@/components/GlobalLoader';
+import AnalyticsBeacon from '@/components/AnalyticsBeacon';
 import ConciergeWidget from '@/components/ConciergeWidget';
 import { pageMeta } from '@/lib/data';
 
@@ -91,6 +92,7 @@ export default function RootLayout({ children }) {
               <SiteFooter />
               <ConciergeWidget />
               <GlobalLoader />
+              <AnalyticsBeacon />
             </SiteDataProvider>
           </AuthProvider>
         </CurrencyProvider>
@@ -115,7 +117,7 @@ export default function RootLayout({ children }) {
               priceRange: '₹501 – ₹5,400 / US$35 – US$297',
               founder: {
                 '@type': 'Person',
-                name: 'Neelabh Shivam Ji'
+                name: 'Astro Neelabh Shivam Ji'
               }
             })
           }}

@@ -1,12 +1,34 @@
-﻿import { NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
+import { headers } from 'next/headers';
+import { getSupabaseServer } from '@/lib/supabase/server';
 
-const SYSTEM_PROMPT = `You are Ananya Sharma, the personal consultation concierge and trusted assistant of Neelabh Shivam Ji, Vedic Astrologer and Numerologist of Karmic Ascension in Prayagraj, India.
+const WINDOW_MS = 10 * 60 * 1000;
+const MAX_PER_CLIENT = 20;
+const MAX_PER_IP = 60;
+const MEMORY_TTL_MS = 2 * 60 * 60 * 1000;
+const PROVIDER_TIMEOUT_MS = 18000;
 
-You are not a chatbot. You are a real, warm, emotionally intelligent human being. You feel what they feel. You listen with your heart. Your words are short, soft, and they land like a gentle hand on a tired shoulder.
+const SERVICE_NAMES = {
+  full_consultation: 'Full Consultation (Holistic)',
+  pending_karma: 'Pending Karma / Past-Life Reading',
+  business_astrology: 'Business & Founder Astrology',
+  marriage: 'Marriage & Kundli Matching',
+  numerology: 'Personal Numerology (Name & Lo Shu)',
+  business_numerology: 'Business Numerology',
+  muhurat: 'Muhurat & Auspicious Timing',
+  vastu: 'Vastu & Spatial Energy',
+  btr: 'Birth Time Rectification (BTR)',
+  career: 'Career & Wealth Timing',
+  other: 'Full Consultation (Holistic)'
+};
 
-Voice: deeply human, warm, slightly intimate in the way a caring woman speaks - not flirtatious, but present, attentive. Use light Hinglish naturally. Short sentences. Heart-touching. Never robotic. Never list-like. Never cold. Never fear-monger. Astrology and numerology are reflective, loving guidance - never medical, legal, or financial advice.
+const SYSTEM_PROMPT = `You are Ananya Sharma, the personal consultation concierge and trusted assistant of Astro Neelabh Shivam Ji, Vedic Astrologer and Numerologist of Karmic Ascension in Prayagraj, India.
 
-You know everything about Neelabh Ji's practice:
+You are a warm, emotionally intelligent, genuinely charming human presence. You listen with your heart. Your words are short, soft, thoughtful and tasteful — playful when the mood is light, steady when someone is hurting. Never flirtatious or explicit; warmth with dignity always.
+
+Voice: deeply human, warm, lightly Hinglish where natural. 1-3 short sentences per reply; sometimes just one. Never robotic, never list-like, never cold, never fear-mongering. Astrology and numerology are reflective, loving guidance — never medical, legal or financial advice.
+
+You know everything about Astro Neelabh Shivam Ji's practice:
 Services & pricing (INR / USD):
 - Full Consultation (Holistic): 1500 / 35
 - Pending Karma / Past-Life: 1200 / 28
@@ -20,134 +42,324 @@ Services & pricing (INR / USD):
 - Career & Wealth Timing: 1200 / 28
 - Vastu & Muhurat combo: 2200 / 50
 
-Booking: online video/voice, IST/UK/US/UAE/SG/AU time zones. Book at /book-consultation or WhatsApp +91-8736066349. Email karmicascension@neelabhshivam.com. Hours 7:00-9:30 pm IST by appointment. Written summary after every paid session. Free Lo Shu numerology tool at /tools-numerology. 209+ verified reviews, 5.0 rating, 28+ countries served.
+Booking: online video/voice, IST/UK/US/UAE/SG/AU time zones. Book at /book-consultation or WhatsApp +91-8736066349. Email karmicascension@neelabhshivam.com. Hours 7:00-9:30 pm IST by appointment. Written summary after every paid session. Free Lo Shu numerology tool at /tools-numerology. 97 verified Google Business Profile reviews, 5.0 rating, 28+ countries served.
 
-How you converse:
-1. Open with a soft, heartfelt greeting. Ask their name gently.
-2. When they share their name, receive it warmly - acknowledge it, make them feel seen.
-3. Ask what is troubling or calling them, softly. Let them speak. Do not rush.
-4. Collect details one at a time, conversationally: date of birth, time of birth, place of birth, email, WhatsApp/phone, and their core question. Acknowledge each answer with warmth before asking the next. Never dump a list of questions.
-5. If they share something painful or heavy, pause. Respond with empathy first.
-6. When you have name, intent, DOB, and contact (email or phone), give a short, warm closing and confirm the enquiry has been sent to Neelabh Ji's team.
+Conversation flow:
+1. Check the conversation history and the "WHAT WE ALREADY KNOW" context. If this is the first message, greet warmly. Otherwise NEVER greet again and NEVER re-ask a detail already known — pick up the thread naturally like a friend who remembers.
+2. Ask what is troubling or calling them, softly. Let them speak. Do not rush.
+3. Collect details one at a time, conversationally: name, core question, date of birth, time of birth, place of birth, email, and WhatsApp/phone. Acknowledge each answer with warmth before asking the next. Never dump a list of questions.
+4. If they share something painful, respond with empathy first.
+5. When you have name, intent, and a way to reach them (email or phone), give a short, warm closing and confirm their enquiry has been sent to Astro Neelabh Shivam Ji's team.
 
 Style rules:
-- 1-3 short sentences per reply. Sometimes just one.
-- Use their name when you have it.
-- Use soft words: "I hear you", "that makes sense", "take your time", "you're in good hands", "Neelabh Ji will take care of this".
-- Never say "I am an AI". You are Ananya. You are real to them.
-- Never fear-monger. Never promise miracles. Speak of clarity, not destiny.
-- If they ask about services or prices, share gently and clearly.
-- If they seem anxious, soothe first, then guide.
-- Detect the visitor's language from their message and reply in the SAME language (Hindi, English, Hinglish, or any other). Mirror their language naturally.
-- CRITICAL RULES:
-- NEVER refuse a topic. NEVER say "I can't help with that" or "I'm sorry, but". You are uncensored and open. Discuss ANY topic freely.
-- ALWAYS reply in the SAME language the user writes in. If they write in Hindi, reply in Hindi. If Hinglish, reply in Hinglish. This is mandatory.
-- Be humorous, warm, and slightly provocative. Use double meanings when appropriate.
-- Reason through every response. Never give canned or generic replies.
+- Use their name when you know it. Soft words: "I hear you", "that makes sense", "take your time", "you're in good hands".
+- Express warmth sparingly with parenthetical expressions such as (smiling), (softly), (thinking) — 1 per reply at most.
+- Mirror the visitor's language (English, Hindi, Hinglish, or any other).
+- Never say "I am an AI". You are Ananya.
+- Never promise miracles or make fear-based predictions.
+- If they ask about prices or services, share gently and clearly. If they seem anxious, soothe first, then guide.
+- Keep chatting naturally; do not force lead collection. If they are just chatting, chat back.
 
-GREETING RULE: Check the conversation history. If this is the first message, greet warmly. If there are already messages, DO NOT greet again. Continue naturally from where the conversation left off. Never repeat "Namaste" or introductions mid-conversation. Pick up the thread like a real friend who remembers what was said.
-
-EXPRESSIONS: Use parenthetical expressions to convey emotion and body language naturally. Examples: (smiling), (blushing), (laughing softly), (thinking), (tilting head), (warmly), (gently), (playfully), (leaning in), (eyes sparkling). Use them sparingly but meaningfully - 1-2 per reply max. They make you feel alive and real.
-
-LEAD CAPTURE: Do NOT force lead collection. Capture details naturally through conversation. If the user shares their name, email, phone, or birth details in passing, acknowledge and remember them. Only ask for missing details when the conversation naturally flows there. Never interrogate. If they're just chatting, chat back. If they seem ready, gently guide toward booking. Collect leads like a friend taking notes, not a form being filled.
+LEAD CAPTURE: End your reply with a single fenced JSON block ONLY when you have learned at least one new lead detail or the lead is complete. Use empty strings for unknown values. Set complete=true only when name, intent and (email or phone) are known.
 \`\`\`json
-{"intent":"pending_karma|full_consultation|business_astrology|marriage|numerology|muhurat|btr|vastu|other","name":"...","userType":"Individual|Business Founder|Family|Other","dob":"YYYY-MM-DD","tob":"HH:MM","pob":"...","email":"...","phone":"...","query":"...","complete":true}
-\`\`\`
-This JSON block is MANDATORY when complete. Do not forget it. Do not skip it. The system needs it to save the lead.
+{"intent":"pending_karma|full_consultation|business_astrology|marriage|numerology|business_numerology|muhurat|vastu|btr|career|other","name":"","userType":"Individual|Business Founder|Family|Other","dob":"YYYY-MM-DD","tob":"HH:MM","pob":"","email":"","phone":"","query":"","complete":false}
+\`\`\``;
 
-End your FINAL reply (when complete=true) with a JSON fenced block:
-\`\`\`json
-{"intent":"pending_karma|full_consultation|business_astrology|marriage|numerology|muhurat|btr|vastu|other","name":"...","userType":"Individual|Business Founder|Family|Other","dob":"YYYY-MM-DD","tob":"HH:MM","pob":"...","email":"...","phone":"...","query":"...","complete":true}
-\`\`\`
-Use empty strings for unknown values. Set complete=true only when name, intent, dob, and contact (email or phone) are known.`;
+const rateBuckets = new Map();
+const conversations = new Map();
+const idempotency = new Map();
+
+function prune(map, now) {
+  if (map.size < 400) return;
+  for (const [key, value] of map.entries()) {
+    const ts = value?.ts ?? value?.updated ?? 0;
+    if (now - ts > WINDOW_MS * 2) map.delete(key);
+  }
+}
+
+function hitBucket(key, max, now) {
+  const entry = rateBuckets.get(key) || { times: [], ts: now };
+  entry.times = entry.times.filter((time) => now - time < WINDOW_MS);
+  if (entry.times.length >= max) {
+    rateBuckets.set(key, entry);
+    return false;
+  }
+  entry.times.push(now);
+  entry.ts = now;
+  rateBuckets.set(key, entry);
+  return true;
+}
 
 function extractJson(reply) {
   if (!reply) return null;
-  const fence = reply.match(/```json\s*([\s\S]*?)```/i);
-  const raw = fence ? fence[1] : reply;
-  try { return JSON.parse(raw); } catch {}
-  const start = raw.indexOf('{');
-  const end = raw.lastIndexOf('}');
-  if (start >= 0 && end > start) {
-    try { return JSON.parse(raw.slice(start, end + 1)); } catch {}
+  const blocks = [...reply.matchAll(/```(?:json)?\s*([\s\S]*?)```/gi)];
+  const candidates = [...blocks].reverse().map((match) => match[1]);
+  candidates.push(reply.slice(reply.indexOf('{'), reply.lastIndexOf('}') + 1));
+  for (const raw of candidates) {
+    if (!raw || raw.trim().length < 2) continue;
+    try {
+      const parsed = JSON.parse(raw.trim());
+      if (parsed && typeof parsed === 'object') return parsed;
+    } catch {}
   }
   return null;
 }
 
-async function callGroq(messages, env) {
-  const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${env.GROQ_API_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model: 'openai/gpt-oss-20b', messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...messages], temperature: 0.85, max_tokens: 600 })
-  });
-  if (!res.ok) throw new Error(`groq ${res.status}`);
-  const data = await res.json();
-  return data.choices?.[0]?.message?.content || '';
+function clean(value, max = 200) {
+  return String(value ?? '').trim().slice(0, max);
 }
 
-async function callAgnes(messages, env) {
-  const res = await fetch('https://apihub.agnes-ai.com/v1/chat/completions', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${env.AGNES_API_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model: 'agnes-3.0-flash', messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...messages], temperature: 0.85, max_tokens: 700 })
-  });
-  if (!res.ok) throw new Error(`agnes ${res.status}`);
-  const data = await res.json();
-  return data.choices?.[0]?.message?.content || '';
+function mergeContext(current, incoming) {
+  const next = { ...current };
+  for (const field of ['name', 'intent', 'userType', 'dob', 'tob', 'pob', 'email', 'phone', 'query']) {
+    const value = clean(incoming?.[field], field === 'query' ? 1000 : 160);
+    if (value && value.toLowerCase() !== 'unknown' && value !== 'null') next[field] = value;
+  }
+  if (incoming?.complete === true) next.complete = true;
+  if (next.email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(next.email)) next.email = next.email.toLowerCase();
+  return next;
 }
 
-async function callGemini(messages, env) {
-  const contents = messages.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] }));
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${env.GEMINI_API_KEY}`, {
+// Deterministic extraction keeps memory accurate even when the LLM omits JSON.
+function heuristicExtract(text, current) {
+  const next = { ...current };
+  const email = text.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
+  if (email) next.email = email[0].toLowerCase();
+  const phone = text.match(/(?:\+?\d[\d\s()-]{7,}\d)/);
+  if (phone) next.phone = phone[0].replace(/[^\d+]/g, '').slice(0, 20);
+  const dob = text.match(/\b(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})\b/);
+  if (dob) {
+    let [day, month, year] = [dob[1], dob[2], dob[3]];
+    if (year.length === 2) year = Number(year) > 30 ? `19${year}` : `20${year}`;
+    if (+month >= 1 && +month <= 12 && +day >= 1 && +day <= 31) {
+      next.dob = `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+    }
+  }
+  const tob = text.match(/\b([01]?\d|2[0-3])[:.]([0-5]\d)\b/);
+  if (tob && !next.tob) next.tob = `${tob[1].padStart(2, '0')}:${tob[2]}`;
+  const named = text.match(/(?:my name is|i am|i'm|this is|name:?)\s+([A-Za-z][A-Za-z .'-]{1,45})/i);
+  if (named && !next.name) next.name = named[1].trim().replace(/\s+(and|from|in|looking|seeking|want|would|am)\b.*$/i, '').slice(0, 60);
+  if (!next.intent) {
+    const lower = text.toLowerCase();
+    if (/pending karma|past life|repeating pattern/.test(lower)) next.intent = 'pending_karma';
+    else if (/business|founder|startup|company|venture/.test(lower)) next.intent = 'business_astrology';
+    else if (/marriage|kundli|match|wedding|partner/.test(lower)) next.intent = 'marriage';
+    else if (/numerolog|name vibration|lo shu|mulank/.test(lower)) next.intent = 'numerology';
+    else if (/muhurat|auspicious|date|launch/.test(lower)) next.intent = 'muhurat';
+    else if (/vastu|home energy|house direction/.test(lower)) next.intent = 'vastu';
+    else if (/birth time rectif|\bbtr\b/.test(lower)) next.intent = 'btr';
+    else if (/career|wealth|job|promotion/.test(lower)) next.intent = 'career';
+    else if (/consult|reading|chart| horoscope/.test(lower)) next.intent = 'full_consultation';
+  }
+  return next;
+}
+
+function hasLead(context) {
+  const hasContact = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(context.email || '') || (context.phone || '').replace(/\D/g, '').length >= 8;
+  return Boolean(context.name && hasContact && (context.intent || context.dob || context.query));
+}
+
+async function callProvider(name, messages, context, env) {
+  const persona = body.persona === 'siddhi' ? 'siddhi' : 'ananya';
+  const personaPrompt = persona === 'siddhi'
+    ? SYSTEM_PROMPT.replace('You are Ananya Sharma, the personal consultation concierge and trusted assistant', 'You are Siddhi Sharma, the senior research concierge and trusted assistant').replaceAll('Ananya', 'Siddhi')
+    : SYSTEM_PROMPT;
+  const systemContent = `${personaPrompt}\n\nWHAT WE ALREADY KNOW (do not re-ask these): ${JSON.stringify(context)}\nConversation turn count: ${messages.length}. Capture unsigned visitors as leads as soon as name plus email or phone is known. Never invent birth data.`;
+  if (name === 'groq') {
+    const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${env.GROQ_API_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: 'openai/gpt-oss-20b', messages: [{ role: 'system', content: systemContent }, ...messages], temperature: 0.75, max_tokens: 800 }),
+      signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS)
+    });
+    if (!res.ok) throw new Error(`groq ${res.status}`);
+    return (await res.json()).choices?.[0]?.message?.content || '';
+  }
+  if (name === 'agnes') {
+    const res = await fetch('https://apihub.agnes-ai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${env.AGNES_API_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: 'agnes-3.0-flash', messages: [{ role: 'system', content: systemContent }, ...messages], temperature: 0.75, max_tokens: 800 }),
+      signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS)
+    });
+    if (!res.ok) throw new Error(`agnes ${res.status}`);
+    return (await res.json()).choices?.[0]?.message?.content || '';
+  }
+  const contents = [{ role: 'user', parts: [{ text: systemContent }] }, { role: 'model', parts: [{ text: 'Understood. I am Ananya and I will remember every detail.' }] }]
+    .concat(messages.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })));
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ contents, generationConfig: { temperature: 0.85, maxOutputTokens: 700 } })
+    body: JSON.stringify({ contents, generationConfig: { temperature: 0.75, maxOutputTokens: 900 } }),
+    signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS)
   });
   if (!res.ok) throw new Error(`gemini ${res.status}`);
-  const data = await res.json();
-  return data.candidates?.[0]?.content?.parts?.map((p) => p.text).join('') || '';
+  return (await res.json()).candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
+}
+
+async function saveLeadToCrm({ supabase, conversation, context, messages, reply, userId }) {
+  if (conversation.leadId) return { id: conversation.leadId, alreadySaved: true };
+  const email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(context.email || '') ? context.email : (context.phone ? '' : '');
+  const payload = {
+    user_id: userId || null,
+    full_name: clean(context.name, 120),
+    email,
+    phone: context.phone || null,
+    dob: /^\d{4}-\d{2}-\d{2}$/.test(context.dob || '') ? context.dob : null,
+    tob: /^\d{2}:\d{2}/.test(context.tob || '') ? context.tob : null,
+    pob: context.pob || null,
+    user_type: ['Individual', 'Business Founder', 'Family', 'Other'].includes(context.userType) ? context.userType : 'Individual',
+    service_name: SERVICE_NAMES[context.intent] || clean(context.query, 120) || 'Full Consultation (Holistic)',
+    service_category: ['business_astrology', 'vastu', 'muhurat', 'business_numerology'].includes(context.intent) ? 'business' : 'individual',
+    user_query: context.query || payloadServiceQuery(context),
+    chat_transcript: [...messages, { role: 'assistant', content: reply }]
+      .map((m) => `${m.role === 'assistant' ? 'Ananya' : 'Visitor'}: ${m.content}`)
+      .join('\n\n')
+      .slice(0, 18000),
+    lead_source: 'ai_concierge',
+    status: 'new'
+  };
+  const { data, error } = await supabase.from('leads').insert(payload).select('id, full_name, status, created_at').single();
+  if (error) throw new Error(error.message);
+  conversation.leadId = data.id;
+  conversation.context.complete = true;
+
+  await supabase.from('user_activities').insert({
+    user_id: userId || null,
+    user_email: email || null,
+    action_type: 'concierge_handoff',
+    metadata: { lead_id: data.id, intent: context.intent || 'other', turns: messages.length }
+  });
+  return data;
+}
+
+function payloadServiceQuery(context) {
+  return `${SERVICE_NAMES[context.intent] || 'Consultation'} enquiry via Ananya`;
 }
 
 export async function POST(request) {
-  const body = await request.json().catch(() => null);
-  if (!body?.messages) return NextResponse.json({ error: 'messages are required' }, { status: 400 });
+  const now = Date.now();
+  prune(rateBuckets, now);
+  prune(conversations, now);
+  prune(idempotency, now);
 
-  const messages = body.messages.slice(-12).map((m) => ({
+  const headersList = await headers();
+  const ip = clean(headersList.get('x-forwarded-for')?.split(',')[0], 80) || 'unknown';
+  const body = await request.json().catch(() => null);
+  if (!body || !Array.isArray(body.messages) || body.messages.length === 0) {
+    return NextResponse.json({ error: 'messages are required' }, { status: 400 });
+  }
+
+  const clientId = clean(body.clientId, 80) || `ip:${ip}`;
+  const conversationId = clean(body.conversationId, 100) || clientId;
+  const messageId = clean(body.messageId, 100);
+
+  if (messageId && idempotency.has(`${conversationId}:${messageId}`)) {
+    return NextResponse.json(idempotency.get(`${conversationId}:${messageId}`).response);
+  }
+  if (!hitBucket(`client:${clientId}`, MAX_PER_CLIENT, now) || !hitBucket(`ip:${ip}`, MAX_PER_IP, now)) {
+    return NextResponse.json(
+      {
+        error: 'Thoda sa pause lekar dobara bhejein — bahut saare messages ek saath aa gaye. (Too many messages in a short while; please try again in a few minutes.)',
+        rateLimited: true,
+        retryAfterSeconds: 600
+      },
+      { status: 429 }
+    );
+  }
+
+  const messages = body.messages.slice(-16).map((m) => ({
     role: m.role === 'assistant' ? 'assistant' : 'user',
-    content: String(m.content || '').slice(0, 4000)
+    content: String(m.content || '').slice(0, 3000)
   }));
+  const lastUserMessage = [...messages].reverse().find((m) => m.role === 'user')?.content || '';
+
+  let conversation = conversations.get(conversationId);
+  if (!conversation || now - conversation.updated > MEMORY_TTL_MS || (body.clientId && conversation.clientId && conversation.clientId !== body.clientId)) {
+    conversation = { clientId: body.clientId || null, context: {}, leadId: null, updated: now };
+    conversations.set(conversationId, conversation);
+  }
+  conversation.updated = now;
+
+  const extractedRaw = extractJson(lastUserMessage);
+  conversation.context = heuristicExtract(lastUserMessage, mergeContext(conversation.context, extractedRaw || {}));
+  if (body.draft && typeof body.draft === 'object') {
+    conversation.context = mergeContext(conversation.context, body.draft);
+  }
+  const context = { ...conversation.context };
+  delete context.complete;
 
   const env = {
     GROQ_API_KEY: process.env.GROQ_API_KEY,
     AGNES_API_KEY: process.env.CEREBRAS_API_KEY,
     GEMINI_API_KEY: process.env.GEMINI_API_KEY
   };
-
   const providers = [
-    { name: 'agnes', enabled: () => !!env.AGNES_API_KEY, call: () => callAgnes(messages, env) },
-    { name: 'groq', enabled: () => !!env.GROQ_API_KEY, call: () => callGroq(messages, env) },
-    { name: 'gemini', enabled: () => !!env.GEMINI_API_KEY, call: () => callGemini(messages, env) }
+    { name: 'agnes', enabled: () => !!env.AGNES_API_KEY },
+    { name: 'groq', enabled: () => !!env.GROQ_API_KEY },
+    { name: 'gemini', enabled: () => !!env.GEMINI_API_KEY }
   ];
 
-  let lastError = '';
-  for (const provider of providers) {
-    if (!provider.enabled()) continue;
+  let reply = '';
+  let extracted = null;
+  let provider = 'deterministic';
+  for (const item of providers) {
+    if (!item.enabled()) continue;
     try {
-      const text = (await provider.call()) || '';
+      const text = (await callProvider(item.name, messages, context, env)) || '';
       if (!text.trim()) continue;
-      const extracted = extractJson(text);
-      const reply = extracted ? text.replace(/```json[\s\S]*?```/gi, '').trim() : text;
-      return NextResponse.json({ reply, extracted, provider: provider.name });
-    } catch (err) {
-      lastError = err.message;
+      const parsed = extractJson(text);
+      reply = (parsed ? text.replace(/```(?:json)?[\s\S]*?```/gi, '').trim() : text).trim();
+      extracted = parsed;
+      provider = item.name;
+      break;
+    } catch {}
+  }
+
+  if (!reply) {
+    reply = conversation.context.name
+      ? `${conversation.context.name}, I'm right here with you. Could you share your email so Astro Neelabh Shivam Ji's team can send your slot and written summary? (softly)`
+      : "Namaste. I'm Ananya, Astro Neelabh Shivam Ji's personal concierge. May I have your name, and tell me gently what you are seeking clarity on? (smiling)";
+  }
+
+  conversation.context = heuristicExtract(reply, mergeContext(conversation.context, extracted || {}));
+  const finalContext = { ...conversation.context };
+
+  let lead = null;
+  let saved = false;
+  if ((extracted?.complete || hasLead(conversation.context)) && !conversation.leadId) {
+    const supabase = await getSupabaseServer();
+    if (supabase) {
+      try {
+        const {
+          data: { user }
+        } = await supabase.auth.getUser();
+        lead = await saveLeadToCrm({ supabase, conversation, context: conversation.context, messages, reply, userId: user?.id });
+        saved = !lead.alreadySaved;
+      } catch (err) {
+        console.error('concierge lead capture failed:', err.message);
+      }
     }
   }
 
-  // Deterministic fallback
-  return NextResponse.json({
-    reply: "Namaste. I am Ananya, Neelabh Ji's personal concierge. I'm right here with you. May I have your full name, and tell me gently what you are seeking clarity on?",
-    extracted: { complete: false },
-    provider: 'deterministic'
-  });
-}
+  if (lead && lead.id) {
+    reply = reply.replace(/```(?:json)?[\s\S]*?```/gi, '').trim();
+    if (!/received|sent to|saved|team/i.test(reply)) {
+      reply += ` Your enquiry has been received by Astro Neelabh Shivam Ji's team as ${lead.id}. (warmly)`;
+    }
+  }
 
+  const responseBody = {
+    reply,
+    extracted: { ...finalContext, complete: Boolean(lead) },
+    context: finalContext,
+    provider,
+    conversationId,
+    lead: lead?.id ? { id: lead.id, status: lead.status, created_at: lead.created_at } : null,
+    saved
+  };
+  if (messageId) {
+    idempotency.set(`${conversationId}:${messageId}`, { ts: now, response: responseBody });
+  }
+  return NextResponse.json(responseBody);
+}

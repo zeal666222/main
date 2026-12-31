@@ -410,9 +410,9 @@ on conflict do nothing;
 -- ----------------------------------------------------------------------------
 insert into public.site_content (key, label, content_type, value) values
   ('hero_title', 'Home headline', 'text', 'Decode Your Pending Karma with Analytical Vedic Precision'),
-  ('hero_subtitle', 'Home introduction', 'textarea', 'Rooted in Prayagraj, Neelabh Shivam Ji blends formal Guru-Parampara Jyotish (since 2019), independent research (since 2009), and analytical clarity to deliver fear-free, practical remedies for India and global NRI families.'),
-  ('hero_image_url', 'Neelabh Shivam Ji portrait', 'image', '/images/portrait-neelabh.svg'),
-  ('about_bio', 'About biography', 'textarea', 'Neelabh Shivam Ji is a Vedic Astrology Researcher & Practitioner whose study of Vedic Astrology began in 2009 during graduation, deepened under formal Guru-Parampara mentorship in 2019, and earned publication in Lunar Astro Magazine (Vol. 2, 2023). His signature methodology, Karmic Ascension, identifies prarabdha and sanjita karmic blockages without superstition.'),
+  ('hero_subtitle', 'Home introduction', 'textarea', 'Rooted in Prayagraj, Astro Neelabh Shivam Ji blends formal Guru-Parampara Jyotish (since 2019), independent research (since 2009), and analytical clarity to deliver fear-free, practical remedies for India and global NRI families.'),
+  ('hero_image_url', 'Astro Neelabh Shivam Ji portrait', 'image', '/images/hero-neelabh.jpg'),
+  ('about_bio', 'About biography', 'textarea', 'Astro Neelabh Shivam Ji is a Vedic Astrology Researcher & Practitioner whose study of Vedic Astrology began in 2009 during graduation, deepened under formal Guru-Parampara mentorship in 2019, and earned publication in Lunar Astro Magazine (Vol. 2, 2023). His signature methodology, Karmic Ascension, identifies prarabdha and sanjita karmic blockages without superstition.'),
   ('about_image_url', 'About portrait', 'image', '/images/portrait-neelabh.svg'),
   ('lineage_image_url', 'Lineage / research image', 'image', '/images/gallery-2.svg'),
   ('concierge_avatar_url', 'Ananya Sharma avatar', 'image', '/images/ananya.png'),
@@ -420,16 +420,69 @@ insert into public.site_content (key, label, content_type, value) values
   ('contact_email', 'Contact email', 'text', 'karmicascension@neelabhshivam.com'),
   ('admin_email', 'Admin promotion email', 'text', 'neelabh.shivam.ns@gmail.com'),
   ('consultation_hours', 'Consultation hours', 'text', '07:00 pm - 09:30 pm IST (by appointment)'),
-  ('gallery', 'Neelabh Ji gallery', 'json', '[
-    {"id":"gallery-1","title":"Prayagraj Sangam Sanctuary Portrait","caption":"Morning Panchang and dasha chart preparation in Prayagraj.","url":"/images/gallery-1.svg","alt":"Neelabh Shivam Ji in a Prayagraj sanctuary setting"},
-    {"id":"gallery-2","title":"Lunar Astro Published Research Desk","caption":"Author of Rahu vs Ketu - Amrit of Life (Vol. 2, 2023).","url":"/images/gallery-2.svg","alt":"Neelabh Shivam Ji at a research desk"},
-    {"id":"gallery-3","title":"Global NRI Video Consultation Studio","caption":"Evening IST and international timezone sessions.","url":"/images/gallery-3.svg","alt":"Neelabh Shivam Ji in a global consultation studio"},
+  ('gallery', 'Astro Neelabh Shivam Ji gallery', 'json', '[
+    {"id":"gallery-1","title":"Prayagraj Sangam Sanctuary Portrait","caption":"Morning Panchang and dasha chart preparation in Prayagraj.","url":"/images/gallery-1.svg","alt":"Astro Neelabh Shivam Ji in a Prayagraj sanctuary setting"},
+    {"id":"gallery-2","title":"Lunar Astro Published Research Desk","caption":"Author of Rahu vs Ketu - Amrit of Life (Vol. 2, 2023).","url":"/images/gallery-2.svg","alt":"Astro Neelabh Shivam Ji at a research desk"},
+    {"id":"gallery-3","title":"Global NRI Video Consultation Studio","caption":"Evening IST and international timezone sessions.","url":"/images/gallery-3.svg","alt":"Astro Neelabh Shivam Ji in a global consultation studio"},
     {"id":"gallery-4","title":"Navagraha and Yantra Sacred Alignment","caption":"Traditional invocation and remedial notes.","url":"/images/gallery-4.svg","alt":"Navagraha yantra and sacred alignment"}
   ]')
 on conflict (key) do update
 set label = excluded.label,
     content_type = excluded.content_type,
     value = excluded.value;
+
+-- ----------------------------------------------------------------------------
+-- Editorial blog (public read published, admin write; 6 AM daily LLM cron writes
+-- with the server-side service role key)
+-- ----------------------------------------------------------------------------
+create table if not exists public.blog_posts (
+  id uuid primary key default gen_random_uuid(),
+  slug text not null unique,
+  title text not null,
+  excerpt text not null default '',
+  content text not null default '',
+  keywords text[] not null default '{}',
+  author text not null default 'Astro Neelabh Shivam Ji Team',
+  category text not null default 'Vedic Astrology',
+  reading_time_mins int not null default 6,
+  cover_image text,
+  status text not null default 'published' check (status in ('draft', 'published')),
+  published_at timestamptz not null default now(),
+  generated_by text not null default 'editorial',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.blog_posts enable row level security;
+create index if not exists blog_posts_published_idx on public.blog_posts (status, published_at desc);
+
+drop trigger if exists blog_posts_set_updated_at on public.blog_posts;
+create trigger blog_posts_set_updated_at before update on public.blog_posts
+for each row execute function public.set_updated_at();
+
+drop policy if exists "blog_posts_public_read" on public.blog_posts;
+create policy "blog_posts_public_read"
+on public.blog_posts for select
+to anon, authenticated
+using (status = 'published' or public.is_admin());
+
+drop policy if exists "blog_posts_admin_insert" on public.blog_posts;
+create policy "blog_posts_admin_insert"
+on public.blog_posts for insert
+to authenticated
+with check (public.is_admin());
+
+drop policy if exists "blog_posts_admin_update" on public.blog_posts;
+create policy "blog_posts_admin_update"
+on public.blog_posts for update
+to authenticated
+using (public.is_admin())
+with check (public.is_admin());
+
+drop policy if exists "blog_posts_admin_delete" on public.blog_posts;
+create policy "blog_posts_admin_delete"
+on public.blog_posts for delete
+to authenticated
+using (public.is_admin());
 
 -- ----------------------------------------------------------------------------
 -- Promote the first admin after signing up (run once, replace the email):

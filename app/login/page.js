@@ -7,13 +7,14 @@ import { ArrowRight, Eye, EyeOff, KeyRound, Loader2, ShieldCheck } from 'lucide-
 import { useAuth } from '@/lib/auth';
 
 export default function LoginPage() {
-  const { signIn, user, profile, loading, configured, refreshProfile } = useAuth();
+  const { signIn, signInWithGoogle, user, profile, loading, configured, refreshProfile } = useAuth();
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
 
   useEffect(() => {
     if (user && profile) router.replace(profile.role === 'admin' ? '/admin' : '/dashboard');
@@ -103,7 +104,18 @@ export default function LoginPage() {
               <span className="tiny muted">Protected by Supabase Auth</span>
             </div>
 
-            <button className="btn btn-primary btn-lg btn-block" type="submit" disabled={busy} style={{ marginTop: '1.2rem' }}>
+            <button className="btn btn-secondary btn-lg btn-block" type="button" disabled={googleBusy || busy} style={{ marginTop: '1.2rem' }} onClick={async () => {
+              setError('');
+              setGoogleBusy(true);
+              const result = await signInWithGoogle();
+              if (!result.ok) {
+                setGoogleBusy(false);
+                setError(result.error || 'Google sign-in is not enabled yet. Enable the Google provider in Supabase Auth.');
+              }
+            }}>
+              {googleBusy ? 'Opening Google…' : 'Continue with Google'}
+            </button>
+            <button className="btn btn-primary btn-lg btn-block" type="submit" disabled={busy} style={{ marginTop: '0.7rem' }}>
               {busy ? <><Loader2 size={18} className="spin" aria-hidden="true" /> Signing in…</> : <>Sign In <ArrowRight size={18} aria-hidden="true" /></>}
             </button>
           </form>

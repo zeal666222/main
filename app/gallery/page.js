@@ -43,7 +43,7 @@ export default function GalleryExperience() {
       <section className="hero" style={{ paddingBottom: '3rem' }}>
         <div className="container">
           <span className="badge badge-gold"><ImageIcon size={14} aria-hidden="true" /> Official Portraits &amp; Sanctuary Moments</span>
-          <h1 className="display" style={{ marginTop: '1rem' }}>Neelabh Shivam Ji <em>Photo Gallery</em></h1>
+          <h1 className="display" style={{ marginTop: '1rem' }}>Astro Neelabh Shivam Ji <em>Photo Gallery</em></h1>
           <p className="lead">
             Curated portraits and study scenes from Prayagraj, the research desk and global
             consultation sessions. The gallery is managed through the live CMS, so the team can

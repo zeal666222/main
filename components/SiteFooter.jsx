@@ -13,7 +13,7 @@ export default function SiteFooter() {
             </span>
               <span className="brand-text">
                 <span className="brand-name" style={{ color: '#fff8ee' }}>Karmic Ascension</span>
-                <span className="brand-sub">Vedic Astrology™ · Neelabh Shivam Ji</span>
+                <span className="brand-sub">Vedic Astrology™ · Astro Neelabh Shivam Ji</span>
               </span>
             </div>
             <p className="deva" style={{ fontFamily: 'var(--font-deva)', fontSize: '0.95rem', color: '#f0ddcf' }}>
@@ -39,9 +39,10 @@ export default function SiteFooter() {
           <div>
             <h4>Explore</h4>
             <ul>
-              <li><Link href="/about">About Neelabh Ji</Link></li>
+              <li><Link href="/about">About Astro Neelabh Shivam Ji</Link></li>
               <li><Link href="/gallery">Gallery &amp; Media</Link></li>
               <li><Link href="/research">Published Research</Link></li>
+              <li><Link href="/blog">Vedic Journal / Blog</Link></li>
               <li><Link href="/packages-pricing">Packages &amp; Pricing</Link></li>
               <li><Link href="/reviews">Client Reviews</Link></li>
               <li><Link href="/contact">Contact &amp; Hours</Link></li>

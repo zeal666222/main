@@ -18,7 +18,7 @@ const timeline = [
   {
     year: '2023',
     title: 'Lunar Astro Publication',
-    text: 'Two research papers are published in Lunar Astro Magazine Volume 2: “Rahu and Ketu, Desires and Amrit” and “Soul Desire – Atmakaraka in Navansh”.'
+    text: 'Published works include “Rahu and Ketu, Desires and Amrit” in Lunar Astro Magazine Volume 2 (2023) and the 2027 research monograph “Karmic Threshold 2027”.'
   },
   {
     year: 'Today',
@@ -50,7 +50,7 @@ export default function AboutExperience() {
             <span className="badge badge-gold" style={{ marginBottom: '1rem' }}>
               <Sparkles size={14} aria-hidden="true" /> Guru-Parampara · Analytical Rigour
             </span>
-            <h1 className="display">About <em>Neelabh Shivam Ji</em></h1>
+            <h1 className="display">About <em>Astro Neelabh Shivam Ji</em></h1>
             <p className="lead">{content.about_bio}</p>
             <div className="hero-actions">
               <Link className="btn btn-primary btn-lg" href="/book-consultation">
@@ -67,16 +67,16 @@ export default function AboutExperience() {
 
           <div className="hero-art">
             <div className="portrait-frame">
-              <img src={aboutImage} alt="Neelabh Shivam Ji, founder of Karmic Ascension" />
+              <img src={aboutImage} alt="Astro Neelabh Shivam Ji, founder of Karmic Ascension" />
               <div className="portrait-caption">
                 <span>
-                  <strong>Neelabh Shivam Ji</strong>
+                  <strong>Astro Neelabh Shivam Ji</strong>
                   Founder · Karmic Ascension – Vedic Astrology™
                 </span>
                 <span className="badge badge-gold">AstroSage Varta</span>
               </div>
             </div>
-            <div className="float-chip one"><Star size={16} aria-hidden="true" fill="currentColor" /> 5.0 ★ (209 reviews)</div>
+            <div className="float-chip one"><Star size={16} aria-hidden="true" fill="currentColor" /> 5.0 ★ (97 Google reviews)</div>
             <div className="float-chip two"><ImageIcon size={16} aria-hidden="true" /> Gallery &amp; Media</div>
           </div>
         </div>
@@ -136,7 +136,7 @@ export default function AboutExperience() {
               </ol>
             </div>
             <div className="portrait-frame" style={{ transform: 'rotate(-0.7deg)' }}>
-              <img src={lineageImage} alt="Neelabh Shivam Ji at the research desk" />
+              <img src={lineageImage} alt="Astro Neelabh Shivam Ji at the research desk" />
               <div className="portrait-caption">
                 <span>
                   <strong>Research &amp; Lineage</strong>
@@ -170,10 +170,10 @@ export default function AboutExperience() {
                 </p>
               </div>
               <div className="panel" style={{ padding: '1.4rem' }}>
-                <span className="badge badge-gold">Methodology</span>
-                <h4 style={{ marginTop: '0.8rem' }}>Soul Desire – Atmakaraka in Navansh</h4>
+                <span className="badge badge-gold">2027 Monograph</span>
+                <h4 style={{ marginTop: '0.8rem' }}>Karmic Threshold 2027</h4>
                 <p className="small" style={{ color: '#f0ddcf' }}>
-                  Rasi + Navansh (D9) step-by-step analysis and case-study summaries.
+                  Dasha–transit convergence, D9/D10 ratification and a fear-free remedial protocol.
                 </p>
               </div>
             </div>
@@ -186,7 +186,7 @@ export default function AboutExperience() {
           <div className="section-header">
             <span className="eyebrow center">Gallery &amp; Media</span>
             <h2 className="display">Portraits, teaching and <em>sanctuary moments</em></h2>
-            <p className="lead">A visual record of Neelabh Ji’s practice, research and international consultations.</p>
+            <p className="lead">A visual record of Astro Neelabh Shivam Ji’s practice, research and international consultations.</p>
           </div>
           <div className="grid grid-4">
             {(galleryImages.length ? galleryImages : []).slice(0, 4).map((item) => (

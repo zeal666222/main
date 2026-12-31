@@ -20,6 +20,7 @@ const primaryLinks = [
   { href: '/about', label: 'About' },
   { href: '/packages-pricing', label: 'Services' },
   { href: '/research', label: 'Research' },
+  { href: '/blog', label: 'Blog' },
   { href: '/reviews', label: 'Reviews' },
   { href: '/contact', label: 'Contact' }
 ];
@@ -114,7 +115,7 @@ export default function SiteHeader() {
             </span>
             <span className="brand-text">
               <span className="brand-name">Karmic Ascension</span>
-              <span className="brand-sub">Vedic Astrology™ · Neelabh Shivam Ji</span>
+              <span className="brand-sub">Vedic Astrology™ · Astro Neelabh Shivam Ji</span>
             </span>
           </Link>
 

@@ -15,6 +15,7 @@ import {
   ShieldCheck,
   UserRound
 } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
 import { getSupabase } from '@/lib/supabase/client';
 import { formatDate, statusTone } from '@/lib/utils';
@@ -28,12 +29,17 @@ const statusLabels = {
 };
 
 export default function DashboardExperience() {
-  const { user, profile, loading, configured, signOut, refreshProfile, updateProfile } = useAuth();
+  const router = useRouter();
+  const { user, profile, loading, configured, isAdmin, signOut, refreshProfile, updateProfile } = useAuth();
   const [leads, setLeads] = useState([]);
   const [leadsLoading, setLeadsLoading] = useState(true);
   const [form, setForm] = useState({ full_name: '', phone: '', dob: '', tob: '', pob: '' });
   const [message, setMessage] = useState('');
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (isAdmin) router.replace('/admin');
+  }, [isAdmin, router]);
 
   useEffect(() => {
     if (profile) {

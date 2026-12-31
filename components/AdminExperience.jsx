@@ -25,12 +25,25 @@ import {
 import { useAuth } from '@/lib/auth';
 import { getSupabase } from '@/lib/supabase/client';
 import { formatDate, statusTone } from '@/lib/utils';
+import { computeAnalytics } from '@/lib/analytics';
+import AnalyticsDashboard from '@/components/AdminAnalytics';
 
 const tabs = [
+  { id: 'analytics', label: 'Analytics' },
   { id: 'leads', label: 'Leads CRM' },
+  { id: 'users', label: 'Users' },
   { id: 'activity', label: 'Activity' },
   { id: 'content', label: 'Site Content & CMS' },
-  { id: 'services', label: 'Services' }
+  { id: 'services', label: 'Services' },
+  { id: 'blog', label: 'Daily Blog' }
+];
+
+const activityFilters = [
+  { id: 'all', label: 'All Events' },
+  { id: 'concierge', label: 'Ananya' },
+  { id: 'leads', label: 'Leads' },
+  { id: 'traffic', label: 'Traffic' },
+  { id: 'tools', label: 'Tools' }
 ];
 
 const statusLabels = {
@@ -80,12 +93,17 @@ function downloadCSV(rows) {
 
 export default function AdminExperience() {
   const { user, profile, loading, configured, isAdmin, signOut, refreshProfile } = useAuth();
-  const [tab, setTab] = useState('leads');
+  const [tab, setTab] = useState('analytics');
+  const [range, setRange] = useState(14);
+  const [activityFilter, setActivityFilter] = useState('all');
   const [leads, setLeads] = useState([]);
   const [activities, setActivities] = useState([]);
   const [content, setContent] = useState(emptyContent);
   const [gallery, setGallery] = useState([]);
   const [services, setServices] = useState([]);
+  const [posts, setPosts] = useState([]);
+  const [profiles, setProfiles] = useState([]);
+  const [generatingBlog, setGeneratingBlog] = useState(false);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [transcript, setTranscript] = useState(null);
@@ -112,11 +130,13 @@ export default function AdminExperience() {
     if (!supabase) return;
 
     async function load() {
-      const [leadsResult, activitiesResult, contentResult, servicesResult] = await Promise.all([
+      const [leadsResult, activitiesResult, contentResult, servicesResult, postsResult, profilesResult] = await Promise.all([
         supabase.from('leads').select('*').order('created_at', { ascending: false }),
-        supabase.from('user_activities').select('*').order('created_at', { ascending: false }).limit(300),
+        supabase.from('user_activities').select('*').order('created_at', { ascending: false }).limit(5000),
         supabase.from('site_content').select('key, value'),
-        supabase.from('services').select('*').order('sort_order', { ascending: true })
+        supabase.from('services').select('*').order('sort_order', { ascending: true }),
+        supabase.from('blog_posts').select('id, slug, title, category, author, status, published_at, generated_by').order('published_at', { ascending: false }).limit(50),
+        supabase.from('profiles').select('id, email, full_name, role, phone, created_at').order('created_at', { ascending: false })
       ]);
 
       if (!active) return;
@@ -137,6 +157,8 @@ export default function AdminExperience() {
       }
       if (servicesResult.error) setError(servicesResult.error.message);
       else setServices(servicesResult.data || []);
+      if (!postsResult.error) setPosts(postsResult.data || []);
+      if (!profilesResult.error) setProfiles(profilesResult.data || []);
     }
 
     load();
@@ -144,6 +166,27 @@ export default function AdminExperience() {
       active = false;
     };
   }, [isAdmin, configured]);
+
+  const generateTodayBlog = async () => {
+    setGeneratingBlog(true);
+    setError('');
+    setMessage('');
+    try {
+      const response = await fetch('/api/cron/daily-blog', { method: 'POST' });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || 'Unable to generate today’s article');
+      setMessage(data.created ? `Published "${data.title}" via ${data.provider}.` : `Today's article is already live: "${data.title}" (${data.provider}).`);
+      const supabase = getSupabase();
+      if (supabase) {
+        const { data: refreshed } = await supabase.from('blog_posts').select('id, slug, title, category, author, status, published_at, generated_by').order('published_at', { ascending: false }).limit(50);
+        if (refreshed) setPosts(refreshed);
+      }
+    } catch (err) {
+      setError(err.message || 'Blog generation failed');
+    } finally {
+      setGeneratingBlog(false);
+    }
+  };
 
   const filteredLeads = useMemo(
     () =>
@@ -170,6 +213,20 @@ export default function AdminExperience() {
     scheduled: leads.filter((lead) => ['scheduled', 'paid'].includes(lead.status)).length,
     closed: leads.filter((lead) => lead.status === 'closed').length
   };
+
+  const analytics = useMemo(
+    () => computeAnalytics({ leads, activities, services, range }),
+    [leads, activities, services, range]
+  );
+
+  const visibleActivities = useMemo(() => {
+    const feed = activities.slice(0, 300);
+    if (activityFilter === 'all') return feed;
+    if (activityFilter === 'concierge') return feed.filter((item) => String(item.action_type || '').startsWith('concierge_'));
+    if (activityFilter === 'leads') return feed.filter((item) => item.action_type === 'lead_create');
+    if (activityFilter === 'traffic') return feed.filter((item) => item.action_type === 'page_view');
+    return feed.filter((item) => item.action_type === 'daily_horoscope');
+  }, [activities, activityFilter]);
 
   const updateLead = async (id, patch) => {
     const supabase = getSupabase();
@@ -366,7 +423,7 @@ export default function AdminExperience() {
           <div>
             <span className="badge badge-gold"><ShieldCheck size={14} aria-hidden="true" /> Admin CRM &amp; Live CMS</span>
             <h1 className="display" style={{ marginTop: '0.8rem' }}>Admin <em>Command Center</em></h1>
-            <p className="muted">Manage leads, activity, site content, photos and services. Changes write directly to Supabase.</p>
+            <p className="muted">Executive analytics, leads CRM, live activity, site content and services — backed directly by Supabase.</p>
           </div>
           <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
             <button type="button" className="btn btn-secondary btn-sm" onClick={() => window.location.reload()}><RefreshCw size={16} aria-hidden="true" /> Refresh</button>
@@ -394,6 +451,39 @@ export default function AdminExperience() {
           <div style={{ display: 'grid', gap: '1.4rem', minWidth: 0 }}>
             {error && <div className="alert alert-error">{error}</div>}
             {message && <div className="alert alert-success">{message}</div>}
+
+            {tab === 'analytics' && (
+              <AnalyticsDashboard analytics={analytics} range={range} onRangeChange={setRange} />
+            )}
+
+            {tab === 'users' && (
+              <div className="panel" style={{ padding: '1.2rem', overflowX: 'auto' }}>
+                <h2 style={{ marginTop: 0 }}>Users, roles and free-tool usage</h2>
+                <p className="muted small">Signed-in profiles plus anonymous visitor actions from the activity log. Free tools are Lo Shu, horoscope and concierge opens.</p>
+                <table className="table">
+                  <thead>
+                    <tr><th>Name</th><th>Email</th><th>Role</th><th>Actions</th><th>Free tools</th><th>Joined</th></tr>
+                  </thead>
+                  <tbody>
+                    {profiles.map((person) => {
+                      const actions = activities.filter((item) => item.user_id === person.id);
+                      const tools = actions.filter((item) => String(item.action_type || '').includes('horoscope') || String(item.action_type || '').includes('numerology') || String(item.page_path || '').includes('tools'));
+                      return (
+                        <tr key={person.id}>
+                          <td>{person.full_name || '—'}</td>
+                          <td>{person.email}</td>
+                          <td>{person.role}</td>
+                          <td>{actions.length}</td>
+                          <td>{tools.length}</td>
+                          <td>{formatDate(person.created_at)}</td>
+                        </tr>
+                      );
+                    })}
+                    {!profiles.length && <tr><td colSpan={6}>No profiles yet. Apply schema.sql if this table is empty.</td></tr>}
+                  </tbody>
+                </table>
+              </div>
+            )}
 
             {tab === 'leads' && (
               <>
@@ -490,7 +580,7 @@ export default function AdminExperience() {
                             <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
                               <a
                                 className="btn btn-secondary btn-sm"
-                                href={`https://wa.me/918736066349?text=${encodeURIComponent(`Hello ${lead.full_name}, this is Neelabh Ji's team regarding your ${lead.service_name || 'consultation'} request (${lead.id}).`)}`}
+                                href={`https://wa.me/918736066349?text=${encodeURIComponent(`Hello ${lead.full_name}, this is Astro Neelabh Shivam Ji's team regarding your ${lead.service_name || 'consultation'} request (${lead.id}).`)}`}
                                 target="_blank"
                                 rel="noreferrer"
                                 aria-label="WhatsApp lead"
@@ -530,13 +620,25 @@ export default function AdminExperience() {
             {tab === 'activity' && (
               <>
                 <div className="kpi-grid">
-                  <div className="kpi-card"><span className="label">Events Loaded</span><span className="value">{activities.length}</span><span className="tiny muted">Latest 300</span></div>
+                  <div className="kpi-card"><span className="label">Events Loaded</span><span className="value">{activities.length}</span><span className="tiny muted">Up to 5,000 recent</span></div>
                   <div className="kpi-card"><span className="label">Lead Events</span><span className="value">{activities.filter((item) => item.action_type === 'lead_create').length}</span><span className="tiny muted">Form / concierge / tool</span></div>
+                  <div className="kpi-card"><span className="label">Ananya Events</span><span className="value">{activities.filter((item) => String(item.action_type || '').startsWith('concierge_')).length}</span><span className="tiny muted">Chat &amp; handoffs</span></div>
                   <div className="kpi-card"><span className="label">Horoscope Events</span><span className="value">{activities.filter((item) => item.action_type === 'daily_horoscope').length}</span><span className="tiny muted">Intent signals</span></div>
                 </div>
                 <div className="panel" style={{ padding: '1.2rem' }}>
-                  <h2 style={{ fontSize: 'clamp(1.4rem, 1.2rem + 1vw, 1.9rem)' }}>User Activity Feed</h2>
-                  <p className="small muted">Intent signals from the concierge, tools, bookings and portal.</p>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap', alignItems: 'center' }}>
+                    <div>
+                      <h2 style={{ fontSize: 'clamp(1.4rem, 1.2rem + 1vw, 1.9rem)', margin: 0 }}>User Activity Feed</h2>
+                      <p className="small muted" style={{ margin: '0.3rem 0 0' }}>Intent signals from the concierge, tools, bookings and portal.</p>
+                    </div>
+                    <div className="an-range" role="group" aria-label="Filter activity">
+                      {activityFilters.map((filter) => (
+                        <button key={filter.id} type="button" className={activityFilter === filter.id ? 'active' : ''} onClick={() => setActivityFilter(filter.id)}>
+                          {filter.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 </div>
                 <div className="table-wrap">
                   <table>
@@ -549,8 +651,8 @@ export default function AdminExperience() {
                       </tr>
                     </thead>
                     <tbody>
-                      {activities.length === 0 && <tr><td colSpan={4} style={{ textAlign: 'center', padding: '2rem' }}>No activity yet.</td></tr>}
-                      {activities.map((item) => (
+                      {visibleActivities.length === 0 && <tr><td colSpan={4} style={{ textAlign: 'center', padding: '2rem' }}>No activity matches this filter.</td></tr>}
+                      {visibleActivities.map((item) => (
                         <tr key={item.id}>
                           <td className="tiny">{new Date(item.created_at).toLocaleString('en-GB')}</td>
                           <td>
@@ -853,6 +955,45 @@ export default function AdminExperience() {
                       </button>
                     </div>
                   </form>
+                </div>
+              </>
+            )}
+
+            {tab === 'blog' && (
+              <>
+                <div className="panel" style={{ padding: '1.4rem' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap', alignItems: 'center' }}>
+                    <div>
+                      <h2 style={{ margin: 0, fontSize: '1.35rem' }}>Daily Editorial Desk</h2>
+                      <p className="small muted" style={{ margin: '0.4rem 0 0' }}>
+                        A keyword-rich, high-end article publishes automatically every day at 6:00 AM IST (00:30 UTC via Vercel Cron) as “Astro Neelabh Shivam Ji Team”, using free LLM failover (Gemini → Groq → Agnes).
+                      </p>
+                    </div>
+                    <button type="button" className="btn btn-gold btn-sm" onClick={generateTodayBlog} disabled={generatingBlog}>
+                      <Sparkles size={16} aria-hidden="true" /> {generatingBlog ? 'Generating…' : 'Generate / Verify Today’s Article'}
+                    </button>
+                  </div>
+                </div>
+                <div className="panel" style={{ padding: '1.2rem' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.8rem' }}>
+                    <h3 style={{ margin: 0, fontSize: '1.1rem' }}>Published Articles</h3>
+                    <span className="badge badge-gold">{posts.length} posts</span>
+                  </div>
+                  {posts.length === 0 ? (
+                    <p className="small muted">No articles yet. Click “Generate / Verify Today’s Article” to publish the first one.</p>
+                  ) : (
+                    <div style={{ display: 'grid', gap: '0.7rem' }}>
+                      {posts.map((post) => (
+                        <div key={post.id} className="kpi-card" style={{ display: 'flex', justifyContent: 'space-between', gap: '0.8rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                          <div style={{ minWidth: 0 }}>
+                            <strong style={{ display: 'block', color: 'var(--maroon)' }}>{post.title}</strong>
+                            <span className="tiny muted">{post.category} · {post.author} · {post.published_at ? new Date(post.published_at).toLocaleDateString('en-GB') : ''} · {post.generated_by}</span>
+                          </div>
+                          <Link className="btn btn-secondary btn-sm" href={`/blog/${post.slug}`} target="_blank">View <ArrowLeft size={14} style={{ transform: 'rotate(180deg)' }} aria-hidden="true" /></Link>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </>
             )}

@@ -134,7 +134,7 @@ export default function BookingExperience() {
             <span className="badge badge-green" style={{ marginBottom: '1rem' }}><CheckCircle2 size={14} aria-hidden="true" /> Request Registered</span>
             <h1 className="display">Thank you, <span style={{ color: 'var(--crimson)' }}>{lead.full_name.split(' ')[0]}</span></h1>
             <p className="lead" style={{ marginInline: 'auto' }}>
-              Your request <strong>{lead.id}</strong> is in Neelabh Ji’s CRM. The team will reply on
+              Your request <strong>{lead.id}</strong> is in Astro Neelabh Shivam Ji’s CRM. The team will reply on
               WhatsApp or email with a suitable slot and payment options.
             </p>
             <div style={{ display: 'grid', gap: '0.8rem', textAlign: 'left', margin: '1.6rem 0' }}>

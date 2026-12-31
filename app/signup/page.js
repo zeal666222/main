@@ -7,7 +7,7 @@ import { ArrowRight, CheckCircle2, Loader2, Sparkles, UserRound } from 'lucide-r
 import { useAuth } from '@/lib/auth';
 
 export default function SignupPage() {
-  const { signUp, configured } = useAuth();
+  const { signUp, signInWithGoogle, configured } = useAuth();
   const router = useRouter();
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -16,6 +16,7 @@ export default function SignupPage() {
   const [error, setError] = useState('');
   const [needsConfirmation, setNeedsConfirmation] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
 
   const submit = async (event) => {
     event.preventDefault();
@@ -140,7 +141,18 @@ export default function SignupPage() {
               </div>
             </div>
 
-            <button className="btn btn-primary btn-lg btn-block" type="submit" disabled={busy} style={{ marginTop: '1.2rem' }}>
+            <button className="btn btn-secondary btn-lg btn-block" type="button" disabled={googleBusy || busy} style={{ marginTop: '1.2rem' }} onClick={async () => {
+              setError('');
+              setGoogleBusy(true);
+              const result = await signInWithGoogle();
+              if (!result.ok) {
+                setGoogleBusy(false);
+                setError(result.error || 'Google sign-up needs the Google provider enabled in Supabase Auth.');
+              }
+            }}>
+              {googleBusy ? 'Opening Google…' : 'Sign up with Google'}
+            </button>
+            <button className="btn btn-primary btn-lg btn-block" type="submit" disabled={busy} style={{ marginTop: '0.7rem' }}>
               {busy ? <><Loader2 size={18} className="spin" aria-hidden="true" /> Creating account…</> : <>Create Free Account <ArrowRight size={18} aria-hidden="true" /></>}
             </button>
           </form>

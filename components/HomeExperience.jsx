@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { useSiteData } from '@/lib/site-data';
 import { useCurrency } from '@/lib/currency';
-import ReviewsSlideshow from '@/components/ReviewsSlideshow';
+import GoogleReviewsWidget from '@/components/GoogleReviewsWidget';
 import ServiceCard from './ServiceCard';
 
 const intents = [
@@ -47,9 +47,7 @@ const intents = [
   }
 ];
 
-import { reviews as allReviews, reviewCount } from '@/lib/reviews';
-
-const reviews = allReviews.slice(0, 3);
+const GOOGLE_REVIEW_COUNT = 97;
 
 export default function HomeExperience() {
   const { content, services, gallery } = useSiteData();
@@ -57,7 +55,7 @@ export default function HomeExperience() {
 
   const featured = services.filter((service) => service.isFeatured).slice(0, 4);
   const displayServices = featured.length ? featured : services.slice(0, 4);
-  const heroImage = content.hero_image_url || '/images/portrait-neelabh.svg';
+  const heroImage = content.hero_image_url || '/images/hero-neelabh.jpg';
   const galleryImages = (gallery || []).slice(0, 4);
 
   return (
@@ -81,7 +79,7 @@ export default function HomeExperience() {
               </Link>
             </div>
             <div className="hero-proof">
-              <span><strong>5.0 ★</strong> 209 verified client reviews</span>
+              <span><strong>5.0 ★</strong> 97 verified Google reviews</span>
               <span><strong>28+ countries</strong> served worldwide</span>
               <span><strong>India &amp; NRI</strong> INR / USD pricing</span>
             </div>
@@ -89,10 +87,10 @@ export default function HomeExperience() {
 
           <div className="hero-art">
             <div className="portrait-frame">
-              <img src={heroImage} alt="Neelabh Shivam Ji, founder of Karmic Ascension Vedic Astrology" />
+              <img src={heroImage} alt="Astro Neelabh Shivam Ji, founder of Karmic Ascension Vedic Astrology" />
               <div className="portrait-caption">
                 <span>
-                  <strong>Neelabh Shivam Ji</strong>
+                  <strong>Astro Neelabh Shivam Ji</strong>
                   Founder · Guru-Parampara Jyotish Researcher
                 </span>
                 <span className="badge badge-gold">Prayagraj</span>
@@ -102,7 +100,7 @@ export default function HomeExperience() {
               <Globe2 size={16} aria-hidden="true" /> Global sessions · UK / USA / UAE / SG
             </div>
             <div className="float-chip two">
-              <Star size={16} aria-hidden="true" fill="currentColor" /> 5.0 rated · 209 reviews
+              <Star size={16} aria-hidden="true" fill="currentColor" /> 5.0 rated · 97 Google reviews
             </div>
           </div>
         </div>
@@ -188,7 +186,7 @@ export default function HomeExperience() {
               <span className="eyebrow">The Person Behind the Chart</span>
               <h2 className="display">Analytical rigour, a seeker's <em>devotion</em></h2>
               <p className="lead">
-                Neelabh Shivam Ji has studied Vedic Astrology since 2009, completed formal
+                Astro Neelabh Shivam Ji has studied Vedic Astrology since 2009, completed formal
                 Guru-Parampara training in 2019, and published research in Lunar Astro Magazine
                 Volume 2 (2023). His Karmic Ascension method blends analytical precision with
                 practical, fear-free remedies.
@@ -231,7 +229,7 @@ export default function HomeExperience() {
               <h2 className="display">Understanding the <em>nodal axis</em></h2>
               <p>
                 Explore “Rahu and Ketu, Desires and Amrit” from Lunar Astro Magazine Vol. 2 (2023),
-                and the step-by-step Navansh methodology in “Soul Desire – Atmakaraka in Navansh”.
+                and the 2027 monograph “Karmic Threshold 2027” on dasha–transit convergence.
               </p>
               <div style={{ display: 'flex', gap: '0.8rem', flexWrap: 'wrap' }}>
                 <Link className="btn btn-gold" href="/research">Read the Research</Link>
@@ -245,38 +243,28 @@ export default function HomeExperience() {
                 <p className="small">Samudra Manthan, Aquarius, the 2nd/11th houses, and aligning desire with dharma.</p>
               </div>
               <div className="panel" style={{ padding: '1.4rem' }}>
-                <span className="badge badge-gold">Paper 02</span>
-                <h4 style={{ marginTop: '0.8rem' }}>Soul Desire – Atmakaraka in Navansh</h4>
-                <p className="small">Rasi + Navansh (D9) methodology with case-study summaries and practical application.</p>
+                <span className="badge badge-gold">2027 Monograph</span>
+                <h4 style={{ marginTop: '0.8rem' }}>Karmic Threshold 2027</h4>
+                <p className="small">Dasha–transit convergence, Navamsa ratification and fear-free remedies.</p>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      <section className="section">
-        <div className="container">
+      <section className="section gbp-reviews-section">
+        <div className="container-wide">
           <div className="section-header">
-            <span className="eyebrow center">Verified Client Voices</span>
+            <span className="eyebrow center">Live Google Business Profile Reviews</span>
             <h2 className="display">Clarity that <em>feels like relief</em></h2>
+            <p className="muted">{GOOGLE_REVIEW_COUNT} real Google reviews, fetched live — nothing mocked or curated.</p>
           </div>
-          <div className="grid grid-3" style={{ marginTop: '2rem' }}>
-            {reviews.map((review) => (
-              <article className="service-card" key={review.name}>
-                <span className="badge badge-green"><Star size={13} aria-hidden="true" fill="currentColor" /> 5.0 Verified</span>
-                <p className="verse-quote" style={{ margin: '1rem 0' }}>“{review.quote}”</p>
-                <strong style={{ color: 'var(--maroon)' }}>{review.name}</strong>
-                <span className="tiny muted">{review.location} · {review.service}</span>
-              </article>
-            ))}
-          </div>
-          <div className="center" style={{ marginTop: '2rem' }}>
-            <Link className="btn btn-secondary" href="/reviews">Read All {reviewCount} Reviews</Link>
+          <GoogleReviewsWidget minHeight={620} />
+          <div className="center" style={{ marginTop: '1.5rem' }}>
+            <Link className="btn btn-secondary" href="/reviews">See All {GOOGLE_REVIEW_COUNT} Google Reviews</Link>
           </div>
         </div>
       </section>
-
-      <ReviewsSlideshow />
 
       <section className="section section-cream">
         <div className="container center">

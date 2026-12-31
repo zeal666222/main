@@ -1,54 +1,24 @@
 import Link from 'next/link';
 import { ArrowRight, BookOpen, FileText, Sparkles } from 'lucide-react';
 import { pageMeta } from '@/lib/data';
+import { papers } from '@/lib/research';
 
 export const metadata = pageMeta.research;
-
-const papers = [
-  {
-    id: 'paper-01',
-    number: 'Paper 01 · Vol. 2 (2023)',
-    title: 'Rahu and Ketu, Desires and Amrit',
-    subtitle: 'The Samudra Manthan, Aquarius, and the alignment of desire with dharma',
-    keywords: ['2nd house', 'Aquarius (Kumbha)', 'Swarg', 'desires', 'karma', 'eclipses', 'birth & death cycle'],
-    abstract:
-      'This paper explores the Puranic symbolism of the Samudra Manthan, where Rahu’s intense desire for Amrit shapes his exaltation and 2nd/11th-house dynamics. Ketu, headless yet liberated after tasting Amrit, seeks moksha and higher intuitive truth. The study examines Aquarius (Kumbha) and the 11th house as the bridge between worldly ambition and karmic alignment: when desires are purified by dharma, Rahu elevates material attainment without destabilising the soul’s evolution.',
-    method:
-      'Traditional Parashari interpretation of the nodal axis, 2nd/11th house themes, Aquarian sign characteristics and the Samudra Manthan symbolism, with practical application to recurring desire and ambition patterns.',
-    takeaway:
-      'Desire is not the problem; unpure desire becomes a cycle. The chart shows where ambition meets dharma, and where a conscious shift can turn attainment into lasting fulfillment.',
-    cta: 'Read the Rahu–Ketu axis in a pending-karma reading'
-  },
-  {
-    id: 'paper-02',
-    number: 'Paper 02 · Vol. 2 (2023)',
-    title: 'Soul Desire – Atmakaraka in Navansh',
-    subtitle: 'A step-by-step Rasi + Navansh (D9) methodology with case-study summaries',
-    keywords: ['Atmakaraka', 'Navansh (D9)', 'Rasi', 'soul desire', 'case studies'],
-    abstract:
-      'This paper presents a practical method for reading the Atmakaraka through Navansh, the ninth-division chart. It walks through Rasi placement, Navansh calculation, interpretation of the soul’s core desire, and how that desire plays out through the primary chart. Case-study summaries show the method applied to recurring career, relationship and purpose patterns.',
-    method:
-      'Step 1: identify the Atmakaraka. Step 2: locate its Rasi and Navansh. Step 3: read the Navansh lord and sign characteristics. Step 4: connect the pattern to the 10th/1st/9th houses and dashas. Step 5: translate into practical reflection and remedies.',
-    takeaway:
-      'The soul’s desire is often hidden behind the obvious life story. Navansh gives a finer lens for the purpose the chart is expressing.',
-    cta: 'Work through an Atmakaraka reading in a full consultation'
-  }
-];
 
 export default function ResearchPage() {
   return (
     <>
       <section className="hero" style={{ paddingBottom: '3rem' }}>
         <div className="container">
-          <span className="badge badge-gold"><BookOpen size={14} aria-hidden="true" /> Lunar Astro Magazine · Volume 2 (2023) · Research Papers</span>
+          <span className="badge badge-gold"><BookOpen size={14} aria-hidden="true" /> Research Desk · 2027 Edition</span>
           <h1 className="display" style={{ marginTop: '1rem' }}>Published Jyotish <em>Research</em></h1>
           <p className="lead">
-            Neelabh Shivam Ji’s Lunar Astro papers connect classical symbolism with practical
+            Astro Neelabh Shivam Ji’s research connects classical Parashari reasoning with practical
             interpretation. The focus is clarity: what the chart shows, why the pattern repeats, and
             what can be done with it.
           </p>
           <div style={{ display: 'flex', gap: '0.8rem', flexWrap: 'wrap' }}>
-            <Link className="btn btn-primary" href="/book-consultation">Discuss a Research Theme</Link>
+            <Link className="btn btn-primary" href="/research/karmic-threshold-2027">Read the 2027 Monograph</Link>
             <Link className="btn btn-secondary" href="/tools-numerology">Try the Free Numerology Tool</Link>
           </div>
         </div>
@@ -74,8 +44,8 @@ export default function ResearchPage() {
                   <strong style={{ color: 'var(--maroon)' }}>Key takeaway</strong>
                   <p className="small" style={{ margin: '0.35rem 0 0' }}>{paper.takeaway}</p>
                 </div>
-                <Link className="btn btn-primary btn-sm" href="/book-consultation" style={{ marginTop: '1.2rem' }}>
-                  {paper.cta} <ArrowRight size={16} aria-hidden="true" />
+                <Link className="btn btn-primary btn-sm" href={`/research/${paper.slug}`} style={{ marginTop: '1.2rem' }}>
+                  Read Full Paper <ArrowRight size={16} aria-hidden="true" />
                 </Link>
               </article>
             ))}
