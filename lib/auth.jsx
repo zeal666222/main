@@ -143,13 +143,21 @@ export function AuthProvider({ children }) {
     return { ok: true, data };
   }, [user]);
 
+  const adminEmail = String(profile?.email || user?.email || '').trim().toLowerCase();
+  const isAdmin =
+    profile?.role === 'admin' ||
+    adminEmail === 'neelabh.shivam.ns@gmail.com' ||
+    (typeof process !== 'undefined' &&
+      process.env.NEXT_PUBLIC_ADMIN_EMAIL &&
+      adminEmail === process.env.NEXT_PUBLIC_ADMIN_EMAIL.trim().toLowerCase());
+
   const value = {
     session,
     user,
     profile,
     loading,
     configured,
-    isAdmin: profile?.role === 'admin',
+    isAdmin,
     signIn,
     signUp,
     signInWithGoogle,

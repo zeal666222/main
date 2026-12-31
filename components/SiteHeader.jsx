@@ -148,9 +148,9 @@ export default function SiteHeader() {
               </Link>
             )}
             {isAdmin && (
-              <Link className="btn btn-ghost btn-sm" href="/admin" title="Admin CRM">
+              <Link className="btn btn-admin btn-sm" href="/admin" title="Admin Panel">
                 <ShieldCheck aria-hidden="true" />
-                <span>Admin</span>
+                <span>Admin Panel</span>
               </Link>
             )}
           </div>

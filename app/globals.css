@@ -708,6 +708,22 @@ hr {
   background: var(--cream);
 }
 
+.btn-admin {
+  --btn-bg: linear-gradient(135deg, #3b0712 0%, var(--maroon) 48%, #a51424 100%);
+  --btn-fg: #ffe9b8;
+  --btn-border: rgba(245, 158, 11, 0.85);
+  border-width: 1.5px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.18), 0 10px 24px rgba(92, 10, 27, 0.32);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
+}
+
+.btn-admin:hover {
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.3), 0 14px 30px rgba(92, 10, 27, 0.42);
+  color: #fff4d6;
+}
+
 .btn-sm {
   padding: 0.55rem 0.95rem;
   font-size: 0.73rem;

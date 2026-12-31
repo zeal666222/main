@@ -51,7 +51,6 @@ export default function GalleryExperience() {
           </p>
           <div style={{ display: 'flex', gap: '0.8rem', flexWrap: 'wrap' }}>
             <Link className="btn btn-primary" href="/book-consultation">Book a Consultation</Link>
-            <Link className="btn btn-secondary" href="/admin">Admin Photo CMS</Link>
           </div>
         </div>
       </section>
