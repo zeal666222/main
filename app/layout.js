@@ -29,7 +29,10 @@ const deva = Noto_Serif_Devanagari({
   display: 'swap'
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL || '';
+const siteUrl = configuredSiteUrl.startsWith('https://www.neelabhshivam.com')
+  ? configuredSiteUrl
+  : 'https://www.neelabhshivam.com';
 
 export const metadata = {
   metadataBase: new URL(siteUrl),

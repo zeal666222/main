@@ -32,7 +32,7 @@ export default async function BlogPage({ searchParams }) {
     getBlogCategories()
   ]);
   const visible = activeCategory ? posts.filter((post) => post.category === activeCategory) : posts;
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://neelabh-shivam.vercel.app';
+  const siteUrl = 'https://www.neelabhshivam.com';
 
   const jsonLd = {
     '@context': 'https://schema.org',

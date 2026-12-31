@@ -25,7 +25,7 @@ export default async function ResearchPaperPage({ params }) {
   const paper = getPaperBySlug(slug);
   if (!paper) notFound();
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+  const siteUrl = 'https://www.neelabhshivam.com';
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'ScholarlyArticle',

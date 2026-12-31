@@ -11,7 +11,7 @@ export async function generateMetadata({ params }) {
   const { slug } = await params;
   const post = await getPublishedPost(slug);
   if (!post) return { title: 'Essay Not Found' };
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://neelabh-shivam.vercel.app';
+  const siteUrl = 'https://www.neelabhshivam.com';
   return {
     title: post.title,
     description: post.excerpt,
@@ -37,7 +37,7 @@ export default async function BlogPostPage({ params }) {
 
   const all = await getPublishedPosts({ limit: 30 });
   const related = all.filter((item) => item.slug !== post.slug).slice(0, 3);
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://neelabh-shivam.vercel.app';
+  const siteUrl = 'https://www.neelabhshivam.com';
   const published = Date.parse(post.published_at || '') || Date.now();
   const jsonLd = {
     '@context': 'https://schema.org',
