@@ -33,6 +33,7 @@ const groups = [
     links: [
       { href: '/', label: 'Home', icon: Home },
       { href: '/about', label: 'About Astro Neelabh Shivam Ji', icon: UserRound },
+      { href: '/about-me', label: 'About Me', icon: UserRound },
       { href: '/gallery', label: 'Gallery & Media', icon: Images },
       { href: '/research', label: 'Published Research', icon: BookOpen },
       { href: '/blog', label: 'Vedic Journal / Blog', icon: BookOpen },
