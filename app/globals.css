@@ -384,17 +384,18 @@ hr {
   display: none !important;
 }
 
-.d-sm-inline {
-  display: inline !important;
-}
-
+.d-sm-inline,
 .d-lg-inline {
-  display: inline !important;
+  display: none !important;
 }
 
 @media (min-width: 640px) {
   .d-sm-inline {
     display: inline !important;
+  }
+
+  .d-sm-none {
+    display: none !important;
   }
 }
 
@@ -3053,4 +3054,49 @@ body.sidebar-collapsed .site-footer {
   .header-actions .btn { padding-left: 0.65rem; padding-right: 0.65rem; }
   .hero-proof { gap: 0.7rem 1rem; }
   .blog-card { padding: 1.1rem; }
+}
+
+/* Mobile-first header, concierge and overflow polish */
+html { overflow-x: clip; }
+html, body { max-width: 100%; }
+
+@media (max-width: 760px) {
+  .topbar { font-size: 0.72rem; }
+  .topbar-inner { gap: 0.35rem; padding: 0.45rem 0; }
+  .topbar-mantra { justify-content: center; flex-wrap: wrap; text-align: center; gap: 0.35rem; }
+  .topbar-meta { justify-content: center; flex-wrap: wrap; gap: 0.45rem 0.8rem; width: 100%; }
+  .topbar-meta a { white-space: normal; word-break: break-word; }
+  .header-inner { min-height: 64px; gap: 0.4rem; padding: 0.45rem 0; }
+  .menu-toggle { width: 40px; height: 40px; flex-shrink: 0; }
+  .brand { flex: 1 1 auto; min-width: 0; gap: 0.5rem; }
+  .brand-mark { width: 40px; height: 40px; flex-shrink: 0; }
+  .brand-text { min-width: 0; overflow: hidden; }
+  .brand-name { display: block; font-size: 0.98rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .brand-sub { display: none; }
+  .header-actions { flex-shrink: 0; gap: 0.3rem; }
+  .header-actions .btn { width: 40px; height: 40px; padding: 0; }
+  .concierge-fab { width: 52px; height: 52px; padding: 4px; justify-content: center; gap: 0; border-radius: 50%; }
+  .concierge-fab-title, .concierge-fab-sub { display: none !important; }
+  .concierge-fab .online-dot { position: absolute; top: 2px; right: 2px; margin: 0; }
+  .concierge-panel { right: 0.5rem; bottom: 4.4rem; width: calc(100vw - 1rem); height: min(640px, calc(100dvh - 6rem)); }
+  .hero .badge { font-size: 0.66rem; }
+  .section-header .lead { padding-inline: 0.25rem; }
+  .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 0.7rem; }
+  .kpi-card { padding: 0.9rem; }
+  .kpi-card .value { font-size: 1.45rem; }
+  .panel { padding: 1rem; }
+  .service-card { padding: 1.1rem; }
+  .hero-actions { margin: 1.2rem 0 1rem; }
+  .hero-proof { padding-top: 0.9rem; font-size: 0.78rem; }
+}
+
+@media (max-width: 480px) {
+  .brand-name { font-size: 0.92rem; }
+}
+
+@media (max-width: 760px) {
+  .portrait-frame { width: min(100%, 330px); }
+}
+@media (max-width: 480px) {
+  .portrait-frame { width: min(100%, 320px); }
 }

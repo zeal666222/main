@@ -4,17 +4,14 @@
 // MIT License, Copyright (c) anand_4957 (Anand Kotadiya)
 
 import { useEffect, useState } from 'react';
-import { usePathname } from 'next/navigation';
 
 export default function GlobalLoader() {
-  const pathname = usePathname();
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    setLoading(true);
-    const timer = setTimeout(() => setLoading(false), 1800);
+    const timer = setTimeout(() => setLoading(false), 900);
     return () => clearTimeout(timer);
-  }, [pathname]);
+  }, []);
 
   if (!loading) return null;
 
@@ -40,9 +37,12 @@ export default function GlobalLoader() {
           display: flex;
           align-items: center;
           justify-content: center;
-          backdrop-filter: blur(12px);
-          background: rgba(0, 0, 0, 0.6);
+          backdrop-filter: blur(5px);
+          background: rgba(61, 7, 18, 0.62);
           overflow: hidden;
+        }
+        @media (max-width: 760px) {
+          .ka-global-loader { backdrop-filter: blur(2px); }
         }
         .ka-loader {
           position: absolute;
