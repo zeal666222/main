@@ -28,7 +28,7 @@ const timeline = [
 ];
 
 const credentials = [
-  'Vedic Astrology Researcher & Practitioner',
+  'Software engineer by profession',
   'Vedic Astrology study since 2009',
   'Formal Guru-Parampara training since 2019',
   'Published research, Lunar Astro Magazine Vol. 2 (2023)',
@@ -38,8 +38,8 @@ const credentials = [
 
 export default function AboutExperience() {
   const { content, gallery } = useSiteData();
-  const aboutImage = content.about_image_url || '/images/portrait-neelabh.svg';
-  const lineageImage = content.lineage_image_url || '/images/gallery-2.svg';
+  const aboutImage = content.about_image_url || '/images/hero-neelabh.jpg';
+  const lineageImage = content.lineage_image_url || '/images/hero-neelabh.jpg';
   const galleryImages = gallery || [];
 
   return (
@@ -51,7 +51,11 @@ export default function AboutExperience() {
               <Sparkles size={14} aria-hidden="true" /> Guru-Parampara · Analytical Rigour
             </span>
             <h1 className="display">About <em>Astro Neelabh Shivam Ji</em></h1>
-            <p className="lead">{content.about_bio}</p>
+            <p className="lead">
+              A software engineer by profession and a Vedic astrologer by serious, lifelong study. Based in
+              Prayagraj, he reads charts with analytical rigour, fear-free language and practical follow-through.
+            </p>
+            <p className="muted">{content.about_bio}</p>
             <div className="hero-actions">
               <Link className="btn btn-primary btn-lg" href="/book-consultation">
                 Book a Consultation <ArrowRight size={19} aria-hidden="true" />
@@ -104,6 +108,10 @@ export default function AboutExperience() {
           <div className="section-header">
             <span className="eyebrow center">Journey</span>
             <h2 className="display">From independent study to <em>formal lineage</em></h2>
+            <p className="lead" style={{ marginInline: 'auto' }}>
+              Astro Neelabh Shivam Ji is a software engineer by profession. Vedic astrology has been a serious
+              study for him since 2009, and his practice now runs online for clients across India and abroad.
+            </p>
           </div>
           <div className="grid grid-2" style={{ marginTop: '2rem' }}>
             {timeline.map((item) => (
