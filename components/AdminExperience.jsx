@@ -58,6 +58,18 @@ const statusLabels = {
   closed: 'Closed'
 };
 
+function leadSourceLabel(lead) {
+  const src = String(lead?.lead_source || 'form').toLowerCase();
+  if (src === 'siddhi') return 'Siddhi';
+  if (src === 'ananya' || src === 'ai_concierge') {
+    return /^Siddhi:/m.test(lead?.chat_transcript || '') || /siddhi/i.test(lead?.admin_notes || '') ? 'Siddhi' : 'Ananya';
+  }
+  if (src === 'numerology_tool' || src === 'free_tool') return 'Free Tool';
+  if (src === 'google_signin' || src === 'google_popup') return 'Google Sign-In';
+  if (src === 'form') return /google/i.test(lead?.service_name || '') ? 'Google Sign-In' : 'Website Form';
+  return src || 'Website Form';
+}
+
 const serviceCategories = ['individual', 'business'];
 const disciplines = ['astrology', 'numerology', 'both', 'vastu'];
 
@@ -514,7 +526,7 @@ export default function AdminExperience() {
                 <p className="muted small">Signed-in profiles plus anonymous visitor actions from the activity log. Free tools are Lo Shu, horoscope and concierge opens.</p>
                 <table className="table">
                   <thead>
-                    <tr><th>Name</th><th>Email</th><th>Role</th><th>Actions</th><th>Free tools</th><th>Joined</th></tr>
+                    <tr><th>Name</th><th>Email</th><th>Phone</th><th>Role</th><th>Actions</th><th>Free tools</th><th>Joined</th></tr>
                   </thead>
                   <tbody>
                     {profiles.map((person) => {
@@ -524,6 +536,7 @@ export default function AdminExperience() {
                         <tr key={person.id}>
                           <td>{person.full_name || '—'}</td>
                           <td>{person.email}</td>
+                          <td>{person.phone || '—'}</td>
                           <td>{person.role}</td>
                           <td>{actions.length}</td>
                           <td>{tools.length}</td>
@@ -531,7 +544,7 @@ export default function AdminExperience() {
                         </tr>
                       );
                     })}
-                    {!profiles.length && <tr><td colSpan={6}>No profiles yet. Apply schema.sql if this table is empty.</td></tr>}
+                    {!profiles.length && <tr><td colSpan={7}>No profiles yet. Apply schema.sql if this table is empty.</td></tr>}
                   </tbody>
                 </table>
               </div>
@@ -564,7 +577,7 @@ export default function AdminExperience() {
                     </div>
                   </div>
                   <div style={{ display: 'flex', gap: '0.6rem', marginTop: '1rem', flexWrap: 'wrap' }}>
-                    <button type="button" className="btn btn-secondary btn-sm" onClick={() => downloadCSV(filteredLeads.map((lead) => [lead.id, lead.created_at, lead.full_name, lead.email, lead.phone, lead.dob, lead.tob, lead.pob, lead.user_type, lead.service_name, lead.lead_source, lead.status, lead.user_query, lead.admin_notes]))}>
+                    <button type="button" className="btn btn-secondary btn-sm" onClick={() => downloadCSV(filteredLeads.map((lead) => [lead.id, lead.created_at, lead.full_name, lead.email, lead.phone, lead.dob, lead.tob, lead.pob, lead.user_type, lead.service_name, leadSourceLabel(lead), lead.status, lead.user_query, lead.admin_notes]))}>
                       <Download size={16} aria-hidden="true" /> Export CSV
                     </button>
                     <button type="button" className="btn btn-secondary btn-sm" onClick={() => setLeads((current) => [...current].sort((a, b) => new Date(b.created_at) - new Date(a.created_at)))}>
@@ -604,7 +617,10 @@ export default function AdminExperience() {
                           </td>
                           <td>
                             <strong>{lead.service_name || 'General'}</strong>
-                            <div className="tiny muted">{lead.lead_source} · {formatDate(lead.created_at)}</div>
+                            <div className="tiny muted" style={{ display: 'flex', gap: '0.4rem', alignItems: 'center', flexWrap: 'wrap', marginTop: '0.25rem' }}>
+                              <span className="badge badge-gold" style={{ padding: '0.2rem 0.5rem', fontSize: '0.68rem' }}>{leadSourceLabel(lead)}</span>
+                              <span>{formatDate(lead.created_at)}</span>
+                            </div>
                             <p className="small" style={{ margin: '0.4rem 0 0' }}>{lead.user_query || '—'}</p>
                           </td>
                           <td>

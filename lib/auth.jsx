@@ -132,6 +132,9 @@ export function AuthProvider({ children }) {
     const safe = { ...updates };
     delete safe.role;
     delete safe.id;
+    Object.keys(safe).forEach((key) => {
+      if (safe[key] === undefined) delete safe[key];
+    });
     const { data, error } = await supabase
       .from('profiles')
       .update(safe)

@@ -17,15 +17,58 @@ export default function ToolsNumerologyPage() {
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [unlocked, setUnlocked] = useState(false);
+  const [leadCaptured, setLeadCaptured] = useState(false);
   const [note, setNote] = useState('');
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
 
-  const calculate = () => {
-    setResult(computeNumerology({ name: name || FALLBACK_NAME, dob: dob || FALLBACK_DOB, gender }));
-    setUnlocked(false);
-    setNote('');
+  const captureLead = async () => {
+    if (leadCaptured) return { ok: true };
+    if (!name.trim() || !email.trim() || phone.trim().replace(/\D/g, '').length < 8) {
+      return { ok: false, error: 'Please enter your full name, email address and WhatsApp/phone number to use the free reading.' };
+    }
+    const leadResponse = await fetch('/api/leads', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        full_name: name.trim(),
+        dob: dob || FALLBACK_DOB,
+        email: email.trim(),
+        phone: phone.trim(),
+        user_type: 'Individual',
+        service_name: 'Personal Name & Lo Shu Numerology',
+        service_category: 'individual',
+        user_query: 'Free Lo Shu / personalized AI numerology note',
+        lead_source: 'numerology_tool'
+      })
+    });
+    const leadData = await leadResponse.json().catch(() => ({}));
+    if (!leadResponse.ok) {
+      return { ok: false, error: leadData.error || 'Unable to capture your details. Please try again.' };
+    }
+    setLeadCaptured(true);
+    return { ok: true };
+  };
+
+  const calculate = async (event) => {
+    event.preventDefault();
     setMessage('');
+    setLoading(true);
+    try {
+      const captured = await captureLead();
+      if (!captured.ok) {
+        setMessage(captured.error);
+        return;
+      }
+      setResult(computeNumerology({ name: name || FALLBACK_NAME, dob: dob || FALLBACK_DOB, gender }));
+      setUnlocked(false);
+      setNote('');
+      setMessage('Details captured. Your Lo Shu reading and personalized note are ready below.');
+    } catch {
+      setMessage('Unable to capture your details right now. Please try again.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const unlock = async (event) => {
@@ -35,44 +78,28 @@ export default function ToolsNumerologyPage() {
     const base = buildNumerologyNote({ name: name || FALLBACK_NAME, dob: dob || FALLBACK_DOB, gender });
 
     try {
-      const leadResponse = await fetch('/api/leads', {
+      const captured = await captureLead();
+      if (!captured.ok) {
+        setMessage(captured.error);
+        setLoading(false);
+        return;
+      }
+      let aiNote = base;
+      setMessage('Details captured. Generating your personalized note…');
+      const noteResponse = await fetch('/api/numerology-note', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          full_name: name || FALLBACK_NAME,
+          name: name || FALLBACK_NAME,
           dob: dob || FALLBACK_DOB,
-          email,
-          phone: phone || null,
-          user_type: 'Individual',
-          service_name: 'Personal Name & Lo Shu Numerology',
-          service_category: 'individual',
-          user_query: 'Free Lo Shu / personalized AI numerology note',
-          lead_source: 'numerology_tool'
+          gender,
+          email
         })
       });
-
-      let aiNote = base;
-      if (leadResponse.ok) {
-        setMessage('Details captured. Generating your personalized note…');
-        const noteResponse = await fetch('/api/numerology-note', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            name: name || FALLBACK_NAME,
-            dob: dob || FALLBACK_DOB,
-            gender,
-            email
-          })
-        });
-        if (noteResponse.ok) {
-          const data = await noteResponse.json();
-          if (data.note) aiNote = data.note;
-        }
-      } else {
-        const error = await leadResponse.json().catch(() => ({}));
-        setMessage(`Lead capture is not configured yet (${error.error || 'check Supabase'}). Your calculation is ready below.`);
+      if (noteResponse.ok) {
+        const data = await noteResponse.json();
+        if (data.note) aiNote = data.note;
       }
-
       setNote(aiNote);
       setUnlocked(true);
     } catch {
@@ -113,15 +140,23 @@ export default function ToolsNumerologyPage() {
             <div className="panel" style={{ padding: 'clamp(1.4rem, 2vw, 2rem)' }}>
               <span className="eyebrow">Your Details</span>
               <h2 style={{ fontSize: 'clamp(1.6rem, 1.2rem + 1.2vw, 2.2rem)' }}>Calculate your numbers</h2>
-              <form onSubmit={(event) => { event.preventDefault(); calculate(); }}>
+              <form onSubmit={calculate}>
                 <div className="form-grid">
                   <div className="field">
-                    <label htmlFor="ls-name">Full Name</label>
-                    <input id="ls-name" className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g., Aarav Deshmukh" />
+                    <label htmlFor="ls-name">Full Name *</label>
+                    <input id="ls-name" className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g., Aarav Deshmukh" required />
                   </div>
                   <div className="field">
-                    <label htmlFor="ls-dob">Date of Birth</label>
-                    <input id="ls-dob" type="date" className="input" value={dob} onChange={(e) => setDob(e.target.value)} />
+                    <label htmlFor="ls-dob">Date of Birth *</label>
+                    <input id="ls-dob" type="date" className="input" value={dob} onChange={(e) => setDob(e.target.value)} required />
+                  </div>
+                  <div className="field">
+                    <label htmlFor="ls-email">Email Address *</label>
+                    <input id="ls-email" type="email" className="input" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" required />
+                  </div>
+                  <div className="field">
+                    <label htmlFor="ls-phone">WhatsApp / Phone *</label>
+                    <input id="ls-phone" type="tel" className="input" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+91 / +44 / +1" required />
                   </div>
                   <div className="field">
                     <label htmlFor="ls-gender">Gender for Kua number</label>
@@ -131,9 +166,10 @@ export default function ToolsNumerologyPage() {
                     </select>
                   </div>
                 </div>
+                {message && !unlocked && <div className="alert alert-info" style={{ marginBottom: '0.8rem' }}>{message}</div>}
                 <div className="form-actions">
-                  <button type="submit" className="btn btn-primary">Calculate Numerology Note</button>
-                  <button type="button" className="btn btn-secondary" onClick={() => { setName(''); setDob(FALLBACK_DOB); setResult(null); setUnlocked(false); setNote(''); }}>Reset</button>
+                  <button type="submit" className="btn btn-primary" disabled={loading}>{loading ? 'Preparing your reading…' : 'Calculate Free Numerology Reading'}</button>
+                  <button type="button" className="btn btn-secondary" onClick={() => { setName(''); setDob(FALLBACK_DOB); setResult(null); setUnlocked(false); setNote(''); setMessage(''); }}>Reset</button>
                 </div>
               </form>
 
@@ -196,7 +232,7 @@ export default function ToolsNumerologyPage() {
                   </div>
                   <div className="field">
                     <label htmlFor="un-phone">WhatsApp / Phone</label>
-                    <input id="un-phone" className="input" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+91 / +44 / +1" />
+                    <input id="un-phone" type="tel" className="input" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+91 / +44 / +1" required />
                   </div>
                 </div>
                 <div className="form-actions">

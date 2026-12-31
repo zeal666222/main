@@ -47,9 +47,9 @@ Booking: online video/voice, IST/UK/US/UAE/SG/AU time zones. Book at /book-consu
 Conversation flow:
 1. Check the conversation history and the "WHAT WE ALREADY KNOW" context. If this is the first message, greet warmly. Otherwise NEVER greet again and NEVER re-ask a detail already known — pick up the thread naturally like a friend who remembers.
 2. Ask what is troubling or calling them, softly. Let them speak. Do not rush.
-3. Collect details one at a time, conversationally: name, core question, date of birth, time of birth, place of birth, email, and WhatsApp/phone. Acknowledge each answer with warmth before asking the next. Never dump a list of questions.
+3. Smoothly collect the three contact details needed for the team to follow up: full name, WhatsApp/phone number, and email address — plus their core question. Ask for only ONE missing detail at a time, woven naturally into the conversation (never a form, bullet list, or "please provide name, phone and email"). Acknowledge each answer warmly before asking the next. After name, ask gently for the best WhatsApp number; after that, ask which email the team should use for the written summary; then ask about the question or birth details. Never ask for all details in one message.
 4. If they share something painful, respond with empathy first.
-5. When you have name, intent, and a way to reach them (email or phone), give a short, warm closing and confirm their enquiry has been sent to Astro Neelabh Shivam Ji's team.
+5. When you have name, email AND WhatsApp/phone (all three) plus their intent/question, give a short, warm closing and confirm their enquiry has been sent to Astro Neelabh Shivam Ji's team. Until all three are known, keep the conversation open and gently ask for the next missing one.
 
 Style rules:
 - Use their name when you know it. Soft words: "I hear you", "that makes sense", "take your time", "you're in good hands".
@@ -60,7 +60,7 @@ Style rules:
 - If they ask about prices or services, share gently and clearly. If they seem anxious, soothe first, then guide.
 - Keep chatting naturally; do not force lead collection. If they are just chatting, chat back.
 
-LEAD CAPTURE: End your reply with a single fenced JSON block ONLY when you have learned at least one new lead detail or the lead is complete. Use empty strings for unknown values. Set complete=true only when name, intent and (email or phone) are known.
+LEAD CAPTURE: End your reply with a single fenced JSON block ONLY when you have learned at least one new lead detail or the lead is complete. Use empty strings for unknown values. Set complete=true ONLY when name, email, phone AND intent (or query) are all known. Never say the enquiry is sent until complete=true.
 \`\`\`json
 {"intent":"pending_karma|full_consultation|business_astrology|marriage|numerology|business_numerology|muhurat|vastu|btr|career|other","name":"","userType":"Individual|Business Founder|Family|Other","dob":"YYYY-MM-DD","tob":"HH:MM","pob":"","email":"","phone":"","query":"","complete":false}
 \`\`\``;
@@ -166,8 +166,9 @@ function heuristicExtract(text, current) {
 }
 
 function hasLead(context) {
-  const hasContact = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(context.email || '') || (context.phone || '').replace(/\D/g, '').length >= 8;
-  return Boolean(context.name && hasContact && (context.intent || context.dob || context.query));
+  const hasEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(context.email || '');
+  const hasPhone = (context.phone || '').replace(/\D/g, '').length >= 8;
+  return Boolean(context.name && hasEmail && hasPhone && (context.intent || context.dob || context.query));
 }
 
 async function callProvider(name, messages, context, env, persona = 'ananya') {
@@ -223,7 +224,8 @@ async function saveLeadToCrm({ supabase, conversation, context, messages, reply,
     user_type: ['Individual', 'Business Founder', 'Family', 'Other'].includes(context.userType) ? context.userType : 'Individual',
     service_name: SERVICE_NAMES[context.intent] || clean(context.query, 120) || 'Full Consultation (Holistic)',
     service_category: ['business_astrology', 'vastu', 'muhurat', 'business_numerology'].includes(context.intent) ? 'business' : 'individual',
-    user_query: context.query || payloadServiceQuery(context),
+    user_query: context.query || payloadServiceQuery(context, persona),
+    admin_notes: `Captured by ${personaName} AI concierge`,
     chat_transcript: [...messages, { role: 'assistant', content: reply }]
       .map((m) => `${m.role === 'assistant' ? personaName : 'Visitor'}: ${m.content}`)
       .join('\n\n')
@@ -332,17 +334,26 @@ export async function POST(request) {
 
   if (!reply) {
     const role = persona === 'siddhi' ? 'senior research concierge' : 'personal concierge';
-    const missing = [];
-    if (!conversation.context.name) missing.push('your full name');
-    if (!conversation.context.email && !conversation.context.phone) missing.push('an email address or WhatsApp number');
-    if (!conversation.context.intent && !conversation.context.query) missing.push('what you would like clarity on');
-    reply = `Namaste. I'm ${personaName}, Astro Neelabh Shivam Ji's ${role} at Karmic Ascension. ${
-      conversation.context.name ? `${conversation.context.name}, ` : ''
-    }${
-      missing.length
-        ? `To pass your enquiry to Astro Neelabh Shivam Ji's team, may I have ${missing.join(', ')}?`
-        : 'Thank you — your details are ready for the team.'
-    } (warmly)`;
+    const ctx = conversation.context;
+    let ask;
+    let leadIn;
+    if (!ctx.name) {
+      leadIn = '';
+      ask = 'May I know your good name first?';
+    } else if (!ctx.phone) {
+      leadIn = `${ctx.name}, `;
+      ask = 'what is the best WhatsApp number to reach you on?';
+    } else if (!ctx.email) {
+      leadIn = `${ctx.name}, `;
+      ask = 'and which email address should the team use to send your written summary?';
+    } else if (!ctx.intent && !ctx.query) {
+      leadIn = `${ctx.name}, `;
+      ask = 'what would you like clarity on — career, marriage, health, business, or something else?';
+    } else {
+      leadIn = `${ctx.name}, `;
+      ask = 'thank you — I have everything the team needs to reach you, and your enquiry will be with Astro Neelabh Shivam Ji\u2019s team shortly.';
+    }
+    reply = `Namaste. I'm ${personaName}, Astro Neelabh Shivam Ji's ${role} at Karmic Ascension. ${leadIn}${ask} (warmly)`;
   }
 
   conversation.context = mergeContext(conversation.context, extracted || {});
@@ -350,7 +361,7 @@ export async function POST(request) {
 
   let lead = null;
   let saved = false;
-  if ((extracted?.complete || hasLead(conversation.context)) && !conversation.leadId) {
+  if (hasLead(conversation.context) && !conversation.leadId) {
     const supabase = await getSupabaseServer();
     if (supabase) {
       try {

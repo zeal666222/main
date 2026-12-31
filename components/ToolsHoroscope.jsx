@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
-import { CalendarDays, Flame, Landmark, Leaf, Mountain, Snowflake, Sparkles, Sun, TreeDeciduous, Waves } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { CalendarDays, Flame, Landmark, Leaf, Loader2, Mountain, Snowflake, Sparkles, Sun, TreeDeciduous, Waves, X } from 'lucide-react';
+import { useAuth } from '@/lib/auth';
 import { whatsappUrl } from '@/lib/utils';
 
 const RASHI = [
@@ -38,13 +39,28 @@ function dailyVariation(index, dayOfMonth) {
 }
 
 export default function ToolsHoroscopePage() {
+  const { user, profile } = useAuth();
   const [selected, setSelected] = useState(null);
   const [logged, setLogged] = useState(false);
+  const [leadCaptured, setLeadCaptured] = useState(false);
+  const [gateOpen, setGateOpen] = useState(false);
+  const [pendingRashi, setPendingRashi] = useState(null);
+  const [gateForm, setGateForm] = useState({ name: '', email: '', phone: '' });
+  const [gateBusy, setGateBusy] = useState(false);
+  const [gateError, setGateError] = useState('');
   const today = new Date();
   const dateLabel = today.toLocaleDateString('en-GB', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
   const dayOfMonth = today.getDate();
 
-  const selectRashi = async (rashi) => {
+  useEffect(() => {
+    setGateForm((current) => ({
+      name: current.name || profile?.full_name || user?.user_metadata?.full_name || '',
+      email: current.email || profile?.email || user?.email || '',
+      phone: current.phone || profile?.phone || ''
+    }));
+  }, [profile, user]);
+
+  const showRashi = async (rashi) => {
     setSelected(rashi);
     setLogged(false);
     try {
@@ -64,6 +80,52 @@ export default function ToolsHoroscopePage() {
       setLogged(response.ok);
     } catch {
       setLogged(false);
+    }
+  };
+
+  const selectRashi = async (rashi) => {
+    if (leadCaptured) {
+      await showRashi(rashi);
+      return;
+    }
+    setPendingRashi(rashi);
+    setGateError('');
+    setGateOpen(true);
+  };
+
+  const unlockRashi = async (event) => {
+    event.preventDefault();
+    setGateError('');
+    const rashi = pendingRashi || selected || RASHI[0];
+    if (!gateForm.name.trim() || !gateForm.email.trim() || gateForm.phone.trim().replace(/\D/g, '').length < 8) {
+      setGateError('Please enter your full name, email address and WhatsApp/phone number to unlock the free reading.');
+      return;
+    }
+    setGateBusy(true);
+    try {
+      const response = await fetch('/api/leads', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          full_name: gateForm.name.trim(),
+          email: gateForm.email.trim(),
+          phone: gateForm.phone.trim(),
+          user_type: 'Individual',
+          service_name: 'Free Daily Rashi Reading',
+          service_category: 'individual',
+          user_query: `Free daily rashi reading for ${rashi.name} (${rashi.en})`,
+          lead_source: 'numerology_tool'
+        })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || 'Unable to save your details. Please try again.');
+      setLeadCaptured(true);
+      setGateOpen(false);
+      await showRashi(rashi);
+    } catch (err) {
+      setGateError(err.message || 'Unable to save your details.');
+    } finally {
+      setGateBusy(false);
     }
   };
 
@@ -158,6 +220,46 @@ export default function ToolsHoroscopePage() {
           </div>
         </div>
       </section>
+
+      {gateOpen && (
+        <div className="lightbox" role="dialog" aria-modal="true" aria-label="Unlock free rashi reading" onClick={() => setGateOpen(false)}>
+          <div className="lightbox-content" style={{ maxWidth: '520px', padding: 'clamp(1.4rem, 3vw, 2rem)' }} onClick={(event) => event.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', alignItems: 'flex-start' }}>
+              <div>
+                <span className="badge badge-gold"><Sparkles size={14} aria-hidden="true" /> Free Daily Rashi</span>
+                <h2 style={{ margin: '0.8rem 0 0.35rem', fontSize: '1.6rem', color: 'var(--maroon)' }}>
+                  {(pendingRashi || selected || RASHI[0]).name} <span className="tiny muted">({(pendingRashi || selected || RASHI[0]).en})</span>
+                </h2>
+                <p className="small muted" style={{ margin: 0 }}>
+                  Share your details once to unlock today&apos;s reading and let Astro Neelabh Shivam Ji&apos;s team stay in touch.
+                </p>
+              </div>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setGateOpen(false)} aria-label="Close"><X size={18} aria-hidden="true" /></button>
+            </div>
+            <form onSubmit={unlockRashi} style={{ marginTop: '1.2rem' }}>
+              <div className="field">
+                <label htmlFor="hr-name">Full name *</label>
+                <input id="hr-name" className="input" value={gateForm.name} onChange={(event) => setGateForm((current) => ({ ...current, name: event.target.value }))} placeholder="Your full name" required />
+              </div>
+              <div className="field" style={{ marginTop: '0.8rem' }}>
+                <label htmlFor="hr-email">Email *</label>
+                <input id="hr-email" className="input" type="email" value={gateForm.email} onChange={(event) => setGateForm((current) => ({ ...current, email: event.target.value }))} placeholder="name@example.com" required />
+              </div>
+              <div className="field" style={{ marginTop: '0.8rem' }}>
+                <label htmlFor="hr-phone">WhatsApp / Phone *</label>
+                <input id="hr-phone" className="input" type="tel" value={gateForm.phone} onChange={(event) => setGateForm((current) => ({ ...current, phone: event.target.value }))} placeholder="+91 / +44 / +1" required />
+              </div>
+              {gateError && <div className="alert alert-error" style={{ marginTop: '0.8rem' }}>{gateError}</div>}
+              <button type="submit" className="btn btn-gold btn-lg btn-block" disabled={gateBusy} style={{ marginTop: '1.1rem' }}>
+                {gateBusy ? <><Loader2 size={18} className="spin" aria-hidden="true" /> Unlocking…</> : 'Unlock Free Reading'}
+              </button>
+              <p className="tiny muted" style={{ margin: '0.8rem 0 0' }}>
+                We use your details only to share readings and consultation updates.
+              </p>
+            </form>
+          </div>
+        </div>
+      )}
     </>
   );
 }

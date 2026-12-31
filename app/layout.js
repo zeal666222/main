@@ -9,6 +9,7 @@ import SiteFooter from '@/components/SiteFooter';
 import GlobalLoader from '@/components/GlobalLoader';
 import AnalyticsBeacon from '@/components/AnalyticsBeacon';
 import ConciergeWidget from '@/components/ConciergeWidget';
+import ProfileCompletionPopup from '@/components/ProfileCompletionPopup';
 import { pageMeta } from '@/lib/data';
 
 const cinzel = Cinzel({
@@ -94,6 +95,7 @@ export default function RootLayout({ children }) {
               </div>
               <SiteFooter />
               <ConciergeWidget />
+              <ProfileCompletionPopup />
               <GlobalLoader />
               <AnalyticsBeacon />
             </SiteDataProvider>
