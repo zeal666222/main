@@ -71,7 +71,7 @@ export default function AboutExperience() {
 
           <div className="hero-art">
             <div className="portrait-frame">
-              <img src={aboutImage} alt="Astro Neelabh Shivam Ji, founder of Karmic Ascension" />
+              <img src={aboutImage} alt="Astro Neelabh Shivam Ji, founder of Karmic Ascension" loading="lazy" decoding="async" width="1000" height="1250" />
               <div className="portrait-caption">
                 <span>
                   <strong>Astro Neelabh Shivam Ji</strong>
@@ -144,7 +144,7 @@ export default function AboutExperience() {
               </ol>
             </div>
             <div className="portrait-frame" style={{ transform: 'rotate(-0.7deg)' }}>
-              <img src={lineageImage} alt="Astro Neelabh Shivam Ji at the research desk" />
+              <img src={lineageImage} alt="Astro Neelabh Shivam Ji at the research desk" loading="lazy" decoding="async" width="1000" height="1250" />
               <div className="portrait-caption">
                 <span>
                   <strong>Research &amp; Lineage</strong>
@@ -199,7 +199,7 @@ export default function AboutExperience() {
           <div className="grid grid-4">
             {(galleryImages.length ? galleryImages : []).slice(0, 4).map((item) => (
               <Link key={item.id} href="/gallery" className="service-card" style={{ padding: '0.8rem' }}>
-                <img src={item.url} alt={item.alt || item.title} style={{ width: '100%', aspectRatio: '1 / 1', objectFit: 'cover', borderRadius: '10px' }} />
+                <img src={item.url} alt={item.alt || item.title} loading="lazy" decoding="async" style={{ width: '100%', aspectRatio: '1 / 1', objectFit: 'cover', borderRadius: '10px' }} />
                 <div style={{ padding: '0.65rem 0.25rem 0.25rem' }}>
                   <strong style={{ display: 'block', fontFamily: 'var(--font-display)', color: 'var(--maroon)' }}>{item.title}</strong>
                   <span className="tiny muted">{item.caption}</span>

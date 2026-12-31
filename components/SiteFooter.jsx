@@ -9,7 +9,7 @@ export default function SiteFooter() {
           <div>
             <div className="brand" style={{ marginBottom: '1rem' }}>
             <span className="brand-mark" aria-hidden="true">
-              <img src="/images/logo.webp" alt="" width={40} height={40} style={{ borderRadius: '8px' }} />
+              <img src="/images/logo.webp" alt="" width={40} height={40} loading="lazy" decoding="async" style={{ borderRadius: '8px' }} />
             </span>
               <span className="brand-text">
                 <span className="brand-name" style={{ color: '#fff8ee' }}>Karmic Ascension</span>

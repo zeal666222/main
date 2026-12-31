@@ -72,7 +72,7 @@ export default function GalleryExperience() {
                   onClick={() => open(item)}
                   aria-label={`View larger image: ${item.title}`}
                 >
-                  <img src={item.url} alt={item.alt || item.title} loading="lazy" />
+                  <img src={item.url} alt={item.alt || item.title} loading="lazy" decoding="async" />
                   <span className="gallery-tile-caption">
                     <strong>{item.title}</strong>
                     <span>{item.caption}</span>
@@ -101,7 +101,7 @@ export default function GalleryExperience() {
               <h3 style={{ margin: 0, color: 'var(--maroon)' }}>{active.title}</h3>
               <button type="button" className="btn btn-secondary btn-sm" onClick={close} aria-label="Close lightbox"><X size={18} /></button>
             </div>
-            <img src={active.url} alt={active.alt || active.title} />
+            <img src={active.url} alt={active.alt || active.title} loading="lazy" decoding="async" />
             <p style={{ padding: '0 1rem 1rem' }}>{active.caption}</p>
             <div style={{ display: 'flex', gap: '0.5rem', padding: '0 1rem 1rem' }}>
               <button type="button" className="btn btn-secondary btn-sm" onClick={() => navigate(-1)}>Previous</button>

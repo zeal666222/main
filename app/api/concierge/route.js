@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { headers } from 'next/headers';
-import { getSupabaseServer } from '@/lib/supabase/server';
+import { getSupabaseServer, getSupabaseAdmin } from '@/lib/supabase/server';
 
 const WINDOW_MS = 10 * 60 * 1000;
 const MAX_PER_CLIENT = 20;
@@ -138,7 +138,18 @@ function heuristicExtract(text, current) {
   const tob = text.match(/\b([01]?\d|2[0-3])[:.]([0-5]\d)\b/);
   if (tob && !next.tob) next.tob = `${tob[1].padStart(2, '0')}:${tob[2]}`;
   const named = text.match(/(?:my name is|i am|i'm|this is|name:?)\s+([A-Za-z][A-Za-z .'-]{1,45})/i);
-  if (named && !next.name) next.name = named[1].trim().replace(/\s+(and|from|in|looking|seeking|want|would|am)\b.*$/i, '').slice(0, 60);
+  if (named && !next.name) {
+    const candidate = named[1]
+      .trim()
+      .replace(/\s+(and|from|in|looking|seeking|want|would|am|trying|interested|facing|have|was|were)\b.*$/i, '')
+      .replace(/[.,!?;:]+$/, '')
+      .slice(0, 60);
+    const firstWord = candidate.split(/\s+/)[0]?.toLowerCase() || '';
+    const notAName = /^(testing|looking|seeking|trying|a|an|the|here|not|very|also|just|concierge|thank|please|i)$/.test(firstWord);
+    if (!notAName && /^[A-Za-z][A-Za-z .'-]{1,45}$/.test(candidate) && candidate.split(/\s+/).length <= 4) {
+      next.name = candidate;
+    }
+  }
   if (!next.intent) {
     const lower = text.toLowerCase();
     if (/pending karma|past life|repeating pattern/.test(lower)) next.intent = 'pending_karma';
@@ -159,8 +170,8 @@ function hasLead(context) {
   return Boolean(context.name && hasContact && (context.intent || context.dob || context.query));
 }
 
-async function callProvider(name, messages, context, env) {
-  const persona = body.persona === 'siddhi' ? 'siddhi' : 'ananya';
+async function callProvider(name, messages, context, env, persona = 'ananya') {
+  const personaName = persona === 'siddhi' ? 'Siddhi' : 'Ananya';
   const personaPrompt = persona === 'siddhi'
     ? SYSTEM_PROMPT.replace('You are Ananya Sharma, the personal consultation concierge and trusted assistant', 'You are Siddhi Sharma, the senior research concierge and trusted assistant').replaceAll('Ananya', 'Siddhi')
     : SYSTEM_PROMPT;
@@ -185,7 +196,7 @@ async function callProvider(name, messages, context, env) {
     if (!res.ok) throw new Error(`agnes ${res.status}`);
     return (await res.json()).choices?.[0]?.message?.content || '';
   }
-  const contents = [{ role: 'user', parts: [{ text: systemContent }] }, { role: 'model', parts: [{ text: 'Understood. I am Ananya and I will remember every detail.' }] }]
+  const contents = [{ role: 'user', parts: [{ text: systemContent }] }, { role: 'model', parts: [{ text: `Understood. I am ${personaName} and I will remember every detail.` }] }]
     .concat(messages.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })));
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`, {
     method: 'POST',
@@ -197,7 +208,8 @@ async function callProvider(name, messages, context, env) {
   return (await res.json()).candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
 }
 
-async function saveLeadToCrm({ supabase, conversation, context, messages, reply, userId }) {
+async function saveLeadToCrm({ supabase, conversation, context, messages, reply, userId, persona = 'ananya' }) {
+  const personaName = persona === 'siddhi' ? 'Siddhi' : 'Ananya';
   if (conversation.leadId) return { id: conversation.leadId, alreadySaved: true };
   const email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(context.email || '') ? context.email : (context.phone ? '' : '');
   const payload = {
@@ -213,7 +225,7 @@ async function saveLeadToCrm({ supabase, conversation, context, messages, reply,
     service_category: ['business_astrology', 'vastu', 'muhurat', 'business_numerology'].includes(context.intent) ? 'business' : 'individual',
     user_query: context.query || payloadServiceQuery(context),
     chat_transcript: [...messages, { role: 'assistant', content: reply }]
-      .map((m) => `${m.role === 'assistant' ? 'Ananya' : 'Visitor'}: ${m.content}`)
+      .map((m) => `${m.role === 'assistant' ? personaName : 'Visitor'}: ${m.content}`)
       .join('\n\n')
       .slice(0, 18000),
     lead_source: 'ai_concierge',
@@ -233,8 +245,8 @@ async function saveLeadToCrm({ supabase, conversation, context, messages, reply,
   return data;
 }
 
-function payloadServiceQuery(context) {
-  return `${SERVICE_NAMES[context.intent] || 'Consultation'} enquiry via Ananya`;
+function payloadServiceQuery(context, persona = 'ananya') {
+  return `${SERVICE_NAMES[context.intent] || 'Consultation'} enquiry via ${persona === 'siddhi' ? 'Siddhi' : 'Ananya'}`;
 }
 
 export async function POST(request) {
@@ -250,6 +262,8 @@ export async function POST(request) {
     return NextResponse.json({ error: 'messages are required' }, { status: 400 });
   }
 
+  const persona = body.persona === 'siddhi' ? 'siddhi' : 'ananya';
+  const personaName = persona === 'siddhi' ? 'Siddhi' : 'Ananya';
   const clientId = clean(body.clientId, 80) || `ip:${ip}`;
   const conversationId = clean(body.conversationId, 100) || clientId;
   const messageId = clean(body.messageId, 100);
@@ -306,7 +320,7 @@ export async function POST(request) {
   for (const item of providers) {
     if (!item.enabled()) continue;
     try {
-      const text = (await callProvider(item.name, messages, context, env)) || '';
+      const text = (await callProvider(item.name, messages, context, env, persona)) || '';
       if (!text.trim()) continue;
       const parsed = extractJson(text);
       reply = (parsed ? text.replace(/```(?:json)?[\s\S]*?```/gi, '').trim() : text).trim();
@@ -317,12 +331,21 @@ export async function POST(request) {
   }
 
   if (!reply) {
-    reply = conversation.context.name
-      ? `${conversation.context.name}, I'm right here with you. Could you share your email so Astro Neelabh Shivam Ji's team can send your slot and written summary? (softly)`
-      : "Namaste. I'm Ananya, Astro Neelabh Shivam Ji's personal concierge. May I have your name, and tell me gently what you are seeking clarity on? (smiling)";
+    const role = persona === 'siddhi' ? 'senior research concierge' : 'personal concierge';
+    const missing = [];
+    if (!conversation.context.name) missing.push('your full name');
+    if (!conversation.context.email && !conversation.context.phone) missing.push('an email address or WhatsApp number');
+    if (!conversation.context.intent && !conversation.context.query) missing.push('what you would like clarity on');
+    reply = `Namaste. I'm ${personaName}, Astro Neelabh Shivam Ji's ${role} at Karmic Ascension. ${
+      conversation.context.name ? `${conversation.context.name}, ` : ''
+    }${
+      missing.length
+        ? `To pass your enquiry to Astro Neelabh Shivam Ji's team, may I have ${missing.join(', ')}?`
+        : 'Thank you — your details are ready for the team.'
+    } (warmly)`;
   }
 
-  conversation.context = heuristicExtract(reply, mergeContext(conversation.context, extracted || {}));
+  conversation.context = mergeContext(conversation.context, extracted || {});
   const finalContext = { ...conversation.context };
 
   let lead = null;
@@ -334,7 +357,7 @@ export async function POST(request) {
         const {
           data: { user }
         } = await supabase.auth.getUser();
-        lead = await saveLeadToCrm({ supabase, conversation, context: conversation.context, messages, reply, userId: user?.id });
+        lead = await saveLeadToCrm({ supabase: getSupabaseAdmin() || supabase, conversation, context: conversation.context, messages, reply, userId: user?.id, persona });
         saved = !lead.alreadySaved;
       } catch (err) {
         console.error('concierge lead capture failed:', err.message);

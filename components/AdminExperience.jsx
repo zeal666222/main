@@ -63,7 +63,7 @@ const emptyContent = {
   hero_image_url: '/images/hero-neelabh.webp',
   about_bio: '',
   about_image_url: '/images/hero-neelabh.webp',
-  lineage_image_url: '/images/gallery-2.svg',
+  lineage_image_url: '/images/hero-neelabh.webp',
   concierge_avatar_url: '/images/ananya.svg',
   whatsapp_number: '+91-8736066349',
   contact_email: 'karmicascension@neelabhshivam.com',
@@ -748,7 +748,7 @@ export default function AdminExperience() {
                           setContent((current) => ({ ...current, hero_image_url: url }));
                         } catch (err) { setError(err.message); }
                       }} />
-                      <img src={content.hero_image_url} alt="Hero portrait" style={{ width: '100%', aspectRatio: '4 / 5', objectFit: 'cover', borderRadius: '10px', marginTop: '0.6rem' }} />
+                      <img src={content.hero_image_url} alt="Hero portrait" loading="lazy" decoding="async" style={{ width: '100%', aspectRatio: '4 / 5', objectFit: 'cover', borderRadius: '10px', marginTop: '0.6rem' }} />
                     </label>
                     <label className="panel" style={{ padding: '1rem', display: 'block' }}>
                       <span className="tiny" style={{ fontWeight: 900, textTransform: 'uppercase' }}>About Portrait</span>
@@ -760,7 +760,7 @@ export default function AdminExperience() {
                           setContent((current) => ({ ...current, about_image_url: url }));
                         } catch (err) { setError(err.message); }
                       }} />
-                      <img src={content.about_image_url} alt="About portrait" style={{ width: '100%', aspectRatio: '4 / 5', objectFit: 'cover', borderRadius: '10px', marginTop: '0.6rem' }} />
+                      <img src={content.about_image_url} alt="About portrait" loading="lazy" decoding="async" style={{ width: '100%', aspectRatio: '4 / 5', objectFit: 'cover', borderRadius: '10px', marginTop: '0.6rem' }} />
                     </label>
                     <label className="panel" style={{ padding: '1rem', display: 'block' }}>
                       <span className="tiny" style={{ fontWeight: 900, textTransform: 'uppercase' }}>Ananya Avatar</span>
@@ -772,7 +772,7 @@ export default function AdminExperience() {
                           setContent((current) => ({ ...current, concierge_avatar_url: url }));
                         } catch (err) { setError(err.message); }
                       }} />
-                      <img src={content.concierge_avatar_url} alt="Ananya avatar" style={{ width: '100%', aspectRatio: '1 / 1', objectFit: 'cover', borderRadius: '10px', marginTop: '0.6rem' }} />
+                      <img src={content.concierge_avatar_url} alt="Ananya avatar" loading="lazy" decoding="async" style={{ width: '100%', aspectRatio: '1 / 1', objectFit: 'cover', borderRadius: '10px', marginTop: '0.6rem' }} />
                     </label>
                   </div>
 
@@ -787,7 +787,7 @@ export default function AdminExperience() {
                     <div className="grid grid-2" style={{ marginTop: '0.9rem' }}>
                       {gallery.map((item) => (
                         <div key={item.id} className="kpi-card" style={{ display: 'flex', gap: '0.8rem', alignItems: 'center' }}>
-                          <img src={item.url} alt={item.alt || item.title} style={{ width: '64px', height: '80px', objectFit: 'cover', borderRadius: '8px' }} />
+                          <img src={item.url} alt={item.alt || item.title} loading="lazy" decoding="async" style={{ width: '64px', height: '80px', objectFit: 'cover', borderRadius: '8px' }} />
                           <div style={{ flex: 1, minWidth: 0 }}>
                             <strong style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.title}</strong>
                             <span className="tiny muted">{item.caption}</span>

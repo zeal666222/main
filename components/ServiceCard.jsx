@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ArrowRight, Sparkles } from 'lucide-react';
 import { Price } from '@/lib/currency';
+import { getServiceImage } from '@/lib/service-images';
 
 const categoryLabels = {
   individual: 'Individual',
@@ -14,11 +15,30 @@ const disciplineLabels = {
   vastu: 'Vastu'
 };
 
-export default function ServiceCard({ service, featured = false, index = 0 }) {
+export default function ServiceCard({ service, featured = false, index = 0, images }) {
   const isFree = Number(service.priceInr || 0) === 0 && Number(service.priceUsd || 0) === 0;
+  const image =
+    images?.[service.id] ||
+    service.image ||
+    getServiceImage(service.id, service.pageSlug);
 
   return (
     <article className={`service-card ${featured ? 'featured' : ''} ${isFree ? 'service-free' : ''}`}>
+      {image?.src ? (
+        <div className="service-card-media">
+          <picture>
+            <source srcSet={image.src} type="image/webp" />
+            <img
+              src={image.src}
+              alt={image.alt || service.title}
+              loading="lazy"
+              decoding="async"
+              width="1200"
+              height="900"
+            />
+          </picture>
+        </div>
+      ) : null}
       {isFree && (
         <span className="badge badge-green" style={{ marginBottom: '0.8rem' }}>
           <Sparkles size={12} aria-hidden="true" /> Free

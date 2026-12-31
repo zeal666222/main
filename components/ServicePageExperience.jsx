@@ -13,11 +13,12 @@ import {
 } from 'lucide-react';
 import { useCurrency, Price } from '@/lib/currency';
 import { useSiteData } from '@/lib/site-data';
+import { getServicePageImage } from '@/lib/service-images';
 import ServiceCard from './ServiceCard';
 import { whatsappUrl } from '@/lib/utils';
 
 export default function ServicePageExperience({ page, slug }) {
-  const { services } = useSiteData();
+  const { services, serviceImages } = useSiteData();
   const { money } = useCurrency();
 
   const priceService =
@@ -32,6 +33,10 @@ export default function ServicePageExperience({ page, slug }) {
   const bookingHref = `/book-consultation?service=${encodeURIComponent(
     priceService?.title || page.title
   )}`;
+
+  const heroImage =
+    serviceImages?.[slug] ||
+    getServicePageImage(slug);
 
   return (
     <>
@@ -59,6 +64,19 @@ export default function ServicePageExperience({ page, slug }) {
           </div>
 
           <div className="hero-art">
+            <div className="service-hero-media" style={{ width: '100%', maxWidth: '430px', justifySelf: 'end' }}>
+              <picture>
+                <source srcSet={heroImage.src} type="image/webp" />
+                <img
+                  src={heroImage.src}
+                  alt={heroImage.alt || page.title}
+                  loading="lazy"
+                  decoding="async"
+                  width="1200"
+                  height="900"
+                />
+              </picture>
+            </div>
             <div className="panel" style={{ padding: '1.8rem', width: '100%', maxWidth: '430px', justifySelf: 'end' }}>
               <span className="badge">Session Details</span>
               <div style={{ margin: '1.2rem 0 0.6rem' }}>
@@ -168,7 +186,7 @@ export default function ServicePageExperience({ page, slug }) {
           </div>
           <div className="card-grid">
             {related.map((service, index) => (
-              <ServiceCard key={service.id} service={service} index={index} />
+              <ServiceCard key={service.id} service={service} index={index} images={serviceImages} />
             ))}
           </div>
         </div>

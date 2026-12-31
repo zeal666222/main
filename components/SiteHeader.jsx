@@ -111,7 +111,7 @@ export default function SiteHeader() {
 
           <Link href="/" className="brand" aria-label="Karmic Ascension home">
             <span className="brand-mark" aria-hidden="true">
-              <img src="/images/logo.webp" alt="" width={40} height={40} style={{ borderRadius: '8px' }} />
+              <img src="/images/logo.webp" alt="" width={40} height={40} loading="lazy" decoding="async" style={{ borderRadius: '8px' }} />
             </span>
             <span className="brand-text">
               <span className="brand-name">Karmic Ascension</span>

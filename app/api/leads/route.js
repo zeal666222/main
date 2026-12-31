@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { headers } from 'next/headers';
-import { getSupabaseServer } from '@/lib/supabase/server';
+import { getSupabaseServer, getSupabaseAdmin } from '@/lib/supabase/server';
 
 const clean = (value, max = 5000) => String(value ?? '').trim().slice(0, max);
 const LEAD_SOURCES = ['form', 'ai_concierge', 'numerology_tool'];
@@ -30,7 +30,8 @@ export async function POST(request) {
   }
 
   const supabase = await getSupabaseServer();
-  if (!supabase) {
+  const admin = getSupabaseAdmin();
+  if (!supabase || !admin) {
     return NextResponse.json({ ok: false, error: 'Supabase is not configured.' }, { status: 503 });
   }
 
@@ -73,13 +74,13 @@ export async function POST(request) {
     status: 'new'
   };
 
-  const { data, error } = await supabase.from('leads').insert(lead).select('id, full_name, email, status, created_at').single();
+  const { data, error } = await admin.from('leads').insert(lead).select('id, full_name, email, status, created_at').single();
 
   if (error) {
     return NextResponse.json({ ok: false, error: error.message }, { status: 400 });
   }
 
-  await supabase.from('user_activities').insert({
+  await admin.from('user_activities').insert({
     user_id: user?.id || null,
     user_email: email,
     action_type: 'lead_create',

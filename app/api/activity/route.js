@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getSupabaseServer } from '@/lib/supabase/server';
+import { getSupabaseServer, getSupabaseAdmin } from '@/lib/supabase/server';
 
 const clean = (value, max = 5000) => String(value ?? '').trim().slice(0, max);
 
@@ -27,6 +27,7 @@ function sanitizeMetadata(input) {
 
 export async function POST(request) {
   const supabase = await getSupabaseServer();
+  const admin = getSupabaseAdmin() || supabase;
   if (!supabase) {
     return NextResponse.json({ ok: false, error: 'Supabase is not configured.' }, { status: 503 });
   }
@@ -43,7 +44,7 @@ export async function POST(request) {
     data: { user }
   } = await supabase.auth.getUser();
 
-  const { error } = await supabase.from('user_activities').insert({
+  const { error } = await admin.from('user_activities').insert({
     user_id: user?.id || null,
     user_email: user?.email || null,
     action_type: actionType,

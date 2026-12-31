@@ -50,7 +50,7 @@ const intents = [
 const GOOGLE_REVIEW_COUNT = 97;
 
 export default function HomeExperience() {
-  const { content, services, gallery } = useSiteData();
+  const { content, services, gallery, serviceImages } = useSiteData();
   const { money } = useCurrency();
 
   const featured = services.filter((service) => service.isFeatured).slice(0, 4);
@@ -87,7 +87,7 @@ export default function HomeExperience() {
 
           <div className="hero-art">
             <div className="portrait-frame">
-              <img src={heroImage} alt="Astro Neelabh Shivam Ji, founder of Karmic Ascension Vedic Astrology" />
+              <img src={heroImage} alt="Astro Neelabh Shivam Ji, founder of Karmic Ascension Vedic Astrology" loading="lazy" decoding="async" width="1000" height="1250" />
               <div className="portrait-caption">
                 <span>
                   <strong>Astro Neelabh Shivam Ji</strong>
@@ -168,7 +168,7 @@ export default function HomeExperience() {
           </div>
           <div className="card-grid" style={{ marginTop: '2rem' }}>
             {displayServices.map((service, index) => (
-              <ServiceCard key={service.id} service={service} featured={index === 0} index={index} />
+              <ServiceCard key={service.id} service={service} featured={index === 0} index={index} images={serviceImages} />
             ))}
           </div>
           <div className="center" style={{ marginTop: '2rem' }}>
@@ -205,6 +205,8 @@ export default function HomeExperience() {
                       <img
                         src={item.url}
                         alt={item.alt || item.title}
+                        loading="lazy"
+                        decoding="async"
                         style={{ width: '100%', aspectRatio: '1 / 1', objectFit: 'cover', borderRadius: '10px' }}
                       />
                       <div style={{ padding: '0.65rem 0.25rem 0.25rem' }}>
